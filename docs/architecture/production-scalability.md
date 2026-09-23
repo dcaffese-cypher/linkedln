@@ -1,70 +1,80 @@
 # Production scalability – observability stack
 
-This document describes the **production-oriented scalability** options for the central observability stack (Loki, Prometheus, OTel Collector), based on official documentation. Use **`values-production.yaml`** when deploying for production to enable scalable configurations.
+Production-oriented scaling for **observability-central**: **Victoria Metrics**, **Victoria Logs**, **OpenTelemetry Collector**, and **Prometheus** (scrape / PromQL path). Merge **`values-production.yaml`** with **`values.yaml`** when you need HA scrapes, Victoria Logs cluster mode, and higher OTel gateway capacity.
 
 ---
 
-## 1. Loki – Distributed (microservices) mode
+## 1. Victoria Metrics – OTLP metrics backend
 
-**Official reference:** [Install the microservice Helm chart | Grafana Loki](https://grafana.com/docs/loki/latest/setup/install/helm/install-microservices/)
+**Official reference:** [VictoriaMetrics Helm charts](https://docs.victoriametrics.com/helm/victoriametrics/)
 
-- **SingleBinary** (default in `values.yaml`): single process, suitable for small / demo installs.
-- **SimpleScalable**: read / write / backend targets; **being deprecated before Loki 4.0** — not recommended for new production.
-- **Distributed (microservices)**: separate components (distributor, ingester, querier, query-frontend, query-scheduler, index-gateway, compactor). Recommended for **production** and high availability.
+| Mode | Chart dependency | Typical use |
+|------|------------------|-------------|
+| **Single** | `victoria-metrics-single` (default in `values.yaml`) | Lab, small clusters, proof of concept |
+| **Cluster** | `victoria-metrics-cluster` | Production HA and horizontal scale (enable via values overlay) |
 
-**Requirements for Distributed:**
+**OTel path:** The gateway (`otel-deploy`) exports OTLP metrics to Victoria Metrics. Grafana uses the Victoria Metrics datasource for those series.
 
-- **Object storage** (S3-compatible or MinIO). Filesystem storage is **not** recommended for microservices mode.
-- At least **3 nodes** for HA; replicas as in the [microservices install guide](https://grafana.com/docs/loki/latest/setup/install/helm/install-microservices/).
+**Backups:** Optional CronJobs (`vmBackup`, `vmBackupCluster`) push snapshots to S3-compatible storage. Configure credentials via Kubernetes secrets, not values in Git.
 
-**What `values-production.yaml` does for Loki:**
-
-- `deploymentMode: Distributed`
-- Component replicas: ingester 3, distributor 3, querier 3, query-frontend 2, query-scheduler 2, index-gateway 2, compactor 1
-- **MinIO** enabled as S3-compatible object storage (replace with real S3/Azure/GCS in production if desired)
-- Storage and schema use `object_store: s3` and `storage.type: s3`
-- Gateway enabled as single entrypoint for write/read
-
-**Migration from SingleBinary:**  
-Switching to Distributed implies a new storage layout (object storage). Plan for a **new install or migration** (e.g. dual-write, cutover). See [Loki Helm chart upgrade/migrate](https://grafana.com/docs/loki/latest/setup/install/helm/) and the chart’s migration notes.
+**Migration single → cluster:** Plan a cutover (dual-write or maintenance window). Storage layout and service names change; update Grafana datasources and OTel exporter endpoints accordingly.
 
 ---
 
-## 2. Prometheus – HA and scaling
+## 2. Victoria Logs – OTLP logs backend
 
-**Official reference:** [kube-prometheus-stack](https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-prometheus-stack) (Prometheus Operator).
+**Official reference:** [VictoriaLogs Helm charts](https://docs.victoriametrics.com/victorialogs/)
 
-- **Single replica** (default in `values.yaml`): one Prometheus instance; fine for dev/demo.
-- **Production:** run **2 replicas** for HA so that one instance can be down (upgrades, failures) without losing scrape capacity.
+| Mode | Chart dependency | Typical use |
+|------|------------------|-------------|
+| **Single** | `victoria-logs-single` (default in `values.yaml`) | Lab and dev |
+| **Cluster** | `victoria-logs-cluster` (`vl-insert`, `vl-select`, `vl-storage`) | Production volume and HA |
 
-**What `values-production.yaml` does for Prometheus:**
+**What `values-production.yaml` does for logs:**
 
-- `prometheusSpec.replicas: 2`
+- Disables `victoria-logs-single`
+- Enables `victoria-logs-cluster`
+- Points OTel `otlphttp/victorialogs` exporters at `vl-insert` (`…/insert/opentelemetry/v1/logs`)
+- Adds Grafana datasource URL for `vl-select` (query path)
 
-Optional (not in the override file by default):
+**OTel batching:** Keep log batches modest so inserts stay stable under backpressure (see workspace conventions for OTLP → log store sizing).
 
-- Increase `retention` and storage size if needed.
-- For global/federated setups, consider [Thanos](https://thanos.io/) or [VictoriaMetrics](https://victoriametrics.com/) (we already use VM for the OTel path).
+**Backups:** `vlBackupCluster` CronJob (when enabled) targets cluster storage; requires S3 credentials secret.
 
 ---
 
-## 3. OTel Collector – scaling
+## 3. Prometheus – scrape HA (kube-prometheus-stack)
 
-**Official reference:** [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) and [opentelemetry-helm-charts](https://github.com/open-telemetry/opentelemetry-helm-charts).
+Prometheus in this chart is **not** the long-term store for OTLP metrics; it **scrapes** Kubernetes targets, blackbox probes, SNMP, and federated edge jobs. Grafana queries Prometheus alongside Victoria Metrics.
 
-- The gateway Deployment can be scaled by **replicas** and **HPA**.
-- **Minimum 2 replicas** for HA; scale out under load.
+**Official reference:** [kube-prometheus-stack](https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-prometheus-stack)
+
+| Setting | Lab (`values.yaml`) | Production overlay |
+|---------|---------------------|--------------------|
+| `prometheusSpec.replicas` | 1 | **2** in `values-production.yaml` |
+
+Two replicas improve availability during upgrades and node loss. Tune retention and PVC size per cluster. Optional future path: vmagent remote-write to Victoria Metrics cluster (not required for the default chart layout).
+
+---
+
+## 4. OTel Collector – gateway scaling
+
+**Official reference:** [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) · [opentelemetry-helm-charts](https://github.com/open-telemetry/opentelemetry-helm-charts)
+
+The **gateway** Deployment (`otel-deploy`) accepts external OTLP (HTTP/gRPC). Edge clusters and VM agents send here; processors route metrics to Victoria Metrics and logs to Victoria Logs.
+
+**Deployment note:** The `clusterMetrics` preset on the gateway often requires **replicaCount: 1** to avoid duplicate cluster-level metrics. External HA is usually **Envoy Gateway / load balancer** in front of a single gateway replica, or a deliberate multi-replica design without duplicate cluster receivers.
 
 **What `values-production.yaml` does for OTel:**
 
-- `replicas: 2` (or keep as in base values)
+- `otelCollector.replicas: 2` (when not constrained by clusterMetrics)
 - HPA: `minReplicas: 2`, `maxReplicas: 10`, `targetCPUUtilizationPercentage: 70`
 
-Adjust `maxReplicas` and resources based on expected OTLP throughput.
+The **DaemonSet** (`otel-daemonset`) scales with nodes; adjust resource limits if log volume grows.
 
 ---
 
-## 4. Deploying with production scalability
+## 5. Deploying with production overrides
 
 From the chart directory:
 
@@ -74,7 +84,18 @@ helm upgrade --install observability-central . -n observability --create-namespa
   -f values.yaml -f values-production.yaml
 ```
 
-- **Default (current behaviour):** use only `-f values.yaml` (Loki SingleBinary, Prometheus 1 replica, OTel as in base).
-- **Production:** add `-f values-production.yaml` to enable Loki Distributed (+ MinIO), Prometheus 2 replicas, and OTel production scaling.
+| Profile | Values files | Result |
+|---------|--------------|--------|
+| **Lab / demo** | `values.yaml` only (+ optional `values.local.lab.yaml`) | VM single, VL single, Prometheus 1 replica, base OTel |
+| **Production** | `values.yaml` + `values-production.yaml` | VL cluster, Prometheus 2 replicas, OTel scale-out, production backup hooks |
 
-Ensure the cluster has enough resources (CPU/memory and, for Loki Distributed, object storage and node count as per [Loki microservices install](https://grafana.com/docs/loki/latest/setup/install/helm/install-microservices/)).
+Ensure the cluster has enough CPU, memory, and storage classes for Victoria Logs cluster PVCs and Prometheus retention.
+
+---
+
+## 6. Related documents
+
+- `ARCHITECTURE.md` (repo root) — component roles and data flow
+- `charts/observability-central/README.md` — chart-specific knobs
+- `docs/operations/deployment/deploy-observability-master.md` — install sequence
+- `docs/operations/logs/victoria-logs-alerting.md` — LogsQL alerting on Victoria Logs

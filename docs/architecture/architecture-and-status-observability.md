@@ -2,7 +2,7 @@
 
 Unified document: stack architecture, risks, implemented improvements, and current cluster status (namespace `observability`).
 
-Repository: `YOUR_ORG/assembly/observability` (structure: `charts/observability-central`, `gitops/`, `docs/`).
+Repository: [observability-security-stack](https://github.com/dcaffese-cypher/observability-security-stack) (`charts/observability-central`, `gitops/`, `docs/`).
 
 ---
 
@@ -73,49 +73,39 @@ Repository: `YOUR_ORG/assembly/observability` (structure: `charts/observability-
 
 ---
 
-## 4. Current status of namespace `observability`
+## 4. Reference checklist (namespace `observability`)
 
-### 4.1 Pods
+Use after install or upgrade; adjust expectations if you enabled `values-production.yaml` (Victoria Logs cluster, Prometheus HA).
 
-| Component | Expected | Status | Notes |
-|-----------|----------|--------|-------|
-| Grafana | 1 | Running | 3/3 containers |
-| Prometheus | 1 | Running | 2/2 containers |
-| OTel Collector (deploy) | 1 | Running | official chart; k8s_cluster + archive-1 |
-| OTel Collector (daemonset) | 1/node | Running | logs + host/kubelet metrics |
-| Victoria Metrics Single | 1 | Running | 20Gi PVC |
-| Victoria Logs Single | 1 | Running | 20Gi PVC (cluster mode in production) |
-| Blackbox Exporter | 1 | Running | probing grafana + otel endpoints |
-| Kube state metrics | 1 | Running | |
-| Node exporter | DaemonSet | Running | |
-| Kube operator | 1 | Running | |
+### 4.1 Expected workloads
 
-### 4.2 Resilience
+| Component | Lab default | Production overlay notes |
+|-----------|-------------|---------------------------|
+| Grafana | 1 Deployment | PDB `minAvailable: 1` when configured |
+| Prometheus (kube-prometheus-stack) | 1 replica | 2 replicas with `values-production.yaml` |
+| OTel gateway (`otel-deploy`) | 1 replica | Often 1 when `clusterMetrics` preset is on; scale OTel/HPA when safe |
+| OTel DaemonSet | 1 pod/node | Container logs + node/kubelet metrics |
+| Victoria Metrics | Single | Optional cluster subchart for HA |
+| Victoria Logs | Single | Cluster (`vl-insert` / `vl-select` / `vl-storage`) in production overlay |
+| Blackbox Exporter | 1 | Probes public Grafana/OTel routes when configured |
+| kube-state-metrics / node-exporter | per chart | From kube-prometheus-stack |
 
-- **PDB:** grafana (minAvailable 1).
-- **TLS:** cert-manager via Gateway API listeners for Grafana and OTel; certificates Ready.
-- **OTel:** 1 replica (clusterMetrics constraint); Envoy Gateway provides external HA.
+### 4.2 Validation commands
 
-### 4.3 Helm releases in namespace
+```bash
+kubectl get pods -n observability
+kubectl get httproute -n observability
+kubectl get pvc -n observability
+```
 
-| Release | Chart | Purpose |
-|---------|-------|---------|
-| `observability-central` | local chart | Grafana, Prometheus, Victoria Metrics, Victoria Logs, OTel, Blackbox, HTTPRoutes |
-| `observability-central` (otel-deploy) | opentelemetry-collector v0.147.1 | OTel gateway (deployment, alias otel-deploy) |
-| `observability-central` (otel-daemonset) | opentelemetry-collector v0.147.1 | OTel daemonset per-node (alias otel-daemonset) |
+See **`docs/operations/runbooks/runbook-post-deploy-checks.md`** for datasource tests (Prometheus, Victoria Metrics, Victoria Logs).
 
-### 4.4 Status summary
+### 4.3 Helm release layout
 
-| Aspect | Status |
-|--------|--------|
-| Metrics (scrape) | OK |
-| Logs (VictoriaLogs) | OK |
-| Visualization (Grafana) | OK |
-| OTel gateway | OK (official chart, k8s_cluster receiver active) |
-| Archive pipeline | OK (filter/archive-1 → kpi-archive-1) |
-| Edge health probes | OK (blackbox-exporter) |
-| TLS | OK |
-| Victoria Metrics | OK |
-| Victoria Logs | OK (single; cluster in production) |
+| Release / alias | Purpose |
+|-----------------|---------|
+| `observability-central` | Umbrella chart: Grafana, Prometheus, VM, VL, blackbox, HTTPRoutes |
+| `otel-deploy` | OTel gateway (Deployment) |
+| `otel-daemonset` | OTel per-node collectors |
 
-Pending: enable Alertmanager when the cluster service IP range is fixed.
+Pending optional work: enable Alertmanager when cluster service CIDR conflicts are resolved (Prometheus rules still evaluate; Grafana Alerting is the primary path today).

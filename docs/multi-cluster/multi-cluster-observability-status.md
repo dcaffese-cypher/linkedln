@@ -1,24 +1,23 @@
 # Multi-cluster observability: status and next steps
 
-**Short answer:** Multi-cluster log collection is **operational**. Edge clusters (prod-cluster, dev-cluster) run an OTel daemonset that forwards logs and metrics via OTLP to the central gateway on the assembly cluster, which stores logs in Victoria Logs and metrics in Victoria Metrics.
+**Short answer:** Edge clusters run **observability-edge** (OTel DaemonSet, optional local Prometheus for blackbox federation). Telemetry reaches the **central** cluster via OTLP; the gateway stores **metrics in Victoria Metrics** and **logs in Victoria Logs**.
 
 ---
 
-## 1. Current state
+## 1. Pattern
 
-| Cluster (Argo destination) | What runs there | Where telemetry goes |
-|----------------------------|-----------------|----------------------|
-| **in-cluster** (Assembly) | observability-central (Prometheus, Victoria Metrics, Victoria Logs, OTel gateway + daemonset), ArgoCD, Envoy Gateway, etc. | Stays here; this is the central stack. |
-| **prod-cluster** | OTel daemonset (observability-edge), kube-prometheus-stack (pending decommission of local node-exporter/kubelet scrapers) | **Central.** OTLP → `https://otel.yourdomain.tld` → Victoria Metrics + Victoria Logs on assembly. |
-| **dev-cluster** | Same pattern as prod-cluster. | **Central.** OTLP → same gateway. |
+| Location | What runs | Where telemetry goes |
+|----------|-----------|----------------------|
+| **Central cluster** | `observability-central` (Prometheus scrapes, Victoria Metrics, Victoria Logs, OTel gateway + DaemonSet, Grafana) | Metrics and logs stay on the central plane; Grafana queries all datasources. |
+| **Remote / edge clusters** | `observability-edge` OTel DaemonSet; optional kube-prometheus-stack for blackbox scrape + federate | **OTLP** → `https://otel.yourdomain.tld` → central Victoria Metrics + Victoria Logs. |
 
-Multi-cluster logging is **complete** (Phase 1 done). Victoria Logs Cluster installation is the next step (see below).
+Multi-cluster **log and metric forwarding via OTLP** is the supported contract. Prometheus on edge clusters is primarily for **local blackbox probes** federated into central Victoria Metrics/Prometheus, not as a second long-term metrics store.
 
 ---
 
 ## 2. Central endpoint
 
-Our OTel Collector gateway (alias `otel-deploy`) on the **observability** cluster is exposed at:
+The OTel Collector gateway (`otel-deploy`) on the central cluster is exposed at:
 
 - **URL:** `https://otel.yourdomain.tld`
 - **Metrics (OTLP HTTP):** `https://otel.yourdomain.tld/v1/metrics`
@@ -26,35 +25,30 @@ Our OTel Collector gateway (alias `otel-deploy`) on the **observability** cluste
 
 The gateway forwards metrics to Victoria Metrics and logs to Victoria Logs in the `observability` namespace.
 
-**Dual gateways:** A separate legacy gateway **`https://otel.yourdomain.tld`** (infra cluster) remains in service until production cutover is complete. See [otel-endpoint-cloud-team.md](./otel-endpoint-cloud-team.md) for Cloud Mission (Ceph/OpenStack/Proxmox), labels (`team=cloud`), and migration policy.
+Details for external teams (labels, attributes, cutover): [otel-endpoint-cloud-team.md](./otel-endpoint-cloud-team.md).
 
 ---
 
-## 3. Pending work
+## 3. Rollout notes
 
-### Phase 2 — Victoria Logs Cluster (production)
+### Victoria Logs cluster (production)
 
-Victoria Logs Single is running for dev/staging. For production we need the cluster mode:
+Lab uses **Victoria Logs Single**. Production merges **`values-production.yaml`**: enable **Victoria Logs cluster**, point OTel insert URLs at `vl-insert`, and point Grafana at `vl-select`.
 
-1. Add `victoria-logs-cluster` dependency to `observability-central` chart (done in MR 1).
-2. Enable it in the `k8s-observability` overlay with `YOUR_STORAGE_CLASS` storage (MR 3).
-3. Update OTel `logs_endpoint` → vlinsert, Grafana datasource → vlselect (MR 3).
-4. Validate logs in Grafana, then disable `victoria-logs-single`.
+### De-duplicate kubelet / node collectors
 
-### Phase 3 — De-duplicate kube-state-metrics / kubelet collectors
+`kube-prometheus-stack` and `otel-daemonset` can both collect node/kubelet metrics on the same cluster. After OTel DaemonSet coverage is confirmed on edge clusters, disable redundant scrapers in edge kube-prometheus values to avoid duplicate series.
 
-`kube-prometheus-stack` and `otel-daemonset` both collect node/kubelet metrics on edge clusters. Goal: disable the redundant scrapers in `kube-prometheus-stack` on the assembly cluster (`k8s-observability` overlay) after OTel daemonset coverage is confirmed.
+### Alerts and dashboards
 
-### Phase 4 — Alerts framework + dashboards
-
-- Alerting rules in `rules.yml` using Victoria Metrics as datasource.
-- Dashboard for Ceph and OpenStack (labels/job to be confirmed with Cloud team).
+- Central alert rules: `charts/observability-central/config/grafana/provisioning/alerting/`
+- HTTPRoute availability: blackbox federate from edge → central; see `runbook-httproute-probe-failed.md`
+- Label conventions: [multi-cluster-labels-schema.md](./multi-cluster-labels-schema.md)
 
 ---
 
-## 4. References
+## 4. Related documents
 
-- **k8s-observability (local):** `~/Documents/k8s-observability/resources/applications/templates/`
-- **Central OTel endpoint:** `otel-endpoint-cloud-team.md`
-- **Central stack:** `../architecture/architecture-and-status-observability.md`
-- **Labels schema:** `multi-cluster-labels-schema.md`
+- [multi-cluster-labels-schema.md](./multi-cluster-labels-schema.md)
+- [otel-endpoint-cloud-team.md](./otel-endpoint-cloud-team.md)
+- [../architecture/architecture-and-status-observability.md](../architecture/architecture-and-status-observability.md)

@@ -86,7 +86,7 @@ Expected: HTTP 200 (empty payload accepted).
 In Grafana → Connections → Data sources:
 - **Prometheus**: Save & Test → OK
 - **Victoria Metrics**: Save & Test → OK
-- **Loki**: Save & Test → OK
+- **Victoria Logs**: Save & Test → OK
 
 ---
 

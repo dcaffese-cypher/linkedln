@@ -1,10 +1,10 @@
 # Observability platform (reference implementation)
 
-Same layout we use in production: Helm charts for a **central hub**, Ansible for agents, and docs/runbooks.
+Helm charts for a **central hub**, Ansible for agents, and docs/runbooks. **Metrics:** OTLP → **Victoria Metrics**; scrapes → **Prometheus** (PromQL in Grafana). **Logs:** OTLP → **Victoria Logs**. **Ingest contract:** OpenTelemetry Collector gateway (HTTP/gRPC).
 
 | Path | Role |
 |------|------|
-| **`charts/observability-central`** | Prometheus, Grafana 12, Victoria Metrics, Victoria Logs, OTel gateway + DaemonSet |
+| **`charts/observability-central`** | Victoria Metrics, Victoria Logs, Prometheus scrapes, Grafana 12, OTel gateway + DaemonSet, blackbox/SNMP |
 | **`charts/observability-edge`** | OTel DaemonSet for remote Kubernetes clusters |
 | **`charts/project-kpi`** | Optional Victoria Metrics KPI archive → S3 |
 | **`playbooks/otel-agent`** | Ansible: OTel agents on Linux VMs and remote K8s |
@@ -93,7 +93,7 @@ flowchart LR
 | `charts/observability-central/values.yaml` | Production template (placeholders for DNS, OAuth, S3) |
 | `values.local.lab.yaml` | Lab: no Gateway API / OAuth / S3 backup / cluster backends |
 | `values.local.production.example.yaml` | Copy → `values.local.yaml` and edit |
-| `values-production.yaml` | Optional HA (Prometheus + OTel replicas) |
+| `values-production.yaml` | Production overlay: Victoria Logs cluster, Prometheus HA scrapes, OTel scale-out |
 
 Replace tokens before real production: **[PLACEHOLDERS.md](PLACEHOLDERS.md)**.
 
@@ -103,6 +103,7 @@ Replace tokens before real production: **[PLACEHOLDERS.md](PLACEHOLDERS.md)**.
 
 | Audience | Doc |
 |----------|-----|
+| Architecture | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | First install | [GETTING_STARTED.md](GETTING_STARTED.md) |
 | Chart details | [charts/observability-central/README.md](charts/observability-central/README.md) |
 | Operations | [RUNBOOK.md](RUNBOOK.md) · [docs/](docs/README.md) |

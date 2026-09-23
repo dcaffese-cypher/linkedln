@@ -1,6 +1,6 @@
 # otel-collector Helm chart
 
-OpenTelemetry Collector DaemonSet: collects container logs and kubelet/cAdvisor metrics in the cluster and exports them via OTLP to a central master (Prometheus + Loki).
+OpenTelemetry Collector DaemonSet: collects container logs and kubelet/cAdvisor metrics in the cluster and exports them via OTLP to the central gateway (Victoria Metrics + Victoria Logs). Optional in-cluster Prometheus scrapes blackbox probes for federation to the central stack.
 
 #### Pre-requisite
 

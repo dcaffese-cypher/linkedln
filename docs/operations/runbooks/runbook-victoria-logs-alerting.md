@@ -2,7 +2,7 @@
 
 Operational guide for Grafana log-content alerts provisioned from **`victoria-logs-alerts.yml`** (Grafana org **YOUR_ORG**, org id **1**).
 
-Repository: `YOUR_ORG/assembly/observability` (`charts/observability-central/config/grafana/provisioning/alerting/victoria-logs-alerts.yml`)
+Repository: `observability-security-stack` (`charts/observability-central/config/grafana/provisioning/alerting/victoria-logs-alerts.yml`)
 
 Implementation overview: **`docs/operations/logs/victoria-logs-alerting.md`**.
 
@@ -149,7 +149,7 @@ job:="nginx_hda" status:>=500 | stats count() as cnt
 
 3. **Empty log body / missing `_msg`** on access logs — OTel **`transform/ensure-log-body`** on central collector; see implementation doc.
 
-**Host / shipper notes:** `.local/access-notes-hda.md` (interim fluent-bit user service, APISIX log path). Do not change host config via this runbook without Access team coordination.
+**Host shippers:** If access logs come from Fluent Bit or similar on a VM, confirm the tail path and OTLP labels match the LogsQL filters (`job`, `team`, `service.name`).
 
 ---
 
@@ -159,7 +159,7 @@ job:="nginx_hda" status:>=500 | stats count() as cnt
 |--------|--------|
 | Threshold, window, new LogsQL rule | `config/grafana/provisioning/alerting/victoria-logs-alerts.yml` |
 | Mount new alerting file | `templates/configmaps/configmap-grafana-alerting.yaml` |
-| OTel body backfill / ingest URL | `values.yaml` / `values-production.yaml` / `k8s-observability` Argo overlay |
+| OTel body backfill / ingest URL | `values.yaml` / `values-production.yaml` (or your GitOps values overlay) |
 | Plugin version | `kube-prometheus-stack.grafana.plugins` in `values.yaml` |
 
 After merge: Argo CD sync **`observability-central`** → Grafana pod reloads provisioning → confirm rule state in **Alerting** UI (org 1).
@@ -170,16 +170,7 @@ After merge: Argo CD sync **`observability-central`** → Grafana pod reloads pr
 
 1. **Explore:** stats or log query returns expected counts/lines for the scenario you fixed.
 2. **Grafana → Alerting:** rule **Normal** (or test notification if you deliberately triggered a canary).
-3. **Teams:** for production validation, prefer a controlled test (as with `obs-logs-oom-panic` E2E on 2026-09-23) rather than leaving critical rules in FIRING.
-
----
-
-## Incident history
-
-| Date | Alert | Notes |
-|------|-------|-------|
-| 2026-09-23 | `obs-logs-oom-panic` | E2E Teams delivery verified (FIRING → RESOLVED). |
-| 2026-09-17 – 2026-09-23 | (no alert; data gap) | HDA nginx log tail frozen; APISIX logs not shipped until interim fluent-bit user service (2026-09-23). Tune `obs-logs-hda-5xx` after ~1 week stable ingest. |
+3. **Notifications:** for production validation, prefer a controlled canary test rather than leaving critical rules in FIRING.
 
 ---
 

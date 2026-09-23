@@ -110,10 +110,10 @@ microk8s kubectl get certificate -n envoy-gateway-system
 - **Typical cause:** Pod on a node with DiskPressure or PVC on another node.
 - **Fix:** Scheduling is left to Kubernetes (no nodeSelector). If the PVC was created on a problematic node, scale down, delete the PVC and redeploy so a new PVC is created.
 
-### Grafana shows no Loki / VM data
+### Grafana shows no Victoria Logs / Victoria Metrics data
 
-- Ensure Loki and Victoria Metrics pods are Running.
-- In Grafana → Connections → Data sources: run Save and test for Loki and Victoria Metrics.
+- Ensure Victoria Logs and Victoria Metrics pods are Running.
+- In Grafana → Connections → Data sources: run Save and test for Victoria Logs and Victoria Metrics.
 
 ### OTel: agents not sending
 
@@ -168,4 +168,4 @@ kubectl create configmap grafana-dashboards-json -n observability \
 
 - **Deploy from scratch:** `../deployment/deploy-observability-master.md`
 - **Architecture and status:** `../../architecture/architecture-and-status-observability.md`
-- **Loki and memory (caches):** `../../incidents/loki-chunks-cache-memory.md`
+- **Victoria Logs alerting:** `../logs/victoria-logs-alerting.md`

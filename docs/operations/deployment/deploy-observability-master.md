@@ -2,7 +2,7 @@
 
 Guide to clone the repository and bring up the central observability stack in the cluster (namespace `observability`).
 
-**Repository path:** `YOUR_ORG/clusters/k8s-infra/Repository/observability-central`
+**Repository:** clone [observability-security-stack](https://github.com/dcaffese-cypher/observability-security-stack); chart path `charts/observability-central/`.
 
 ---
 
@@ -37,7 +37,7 @@ cd charts/observability-central
 microk8s helm3 dependency update
 ```
 
-This fetches subcharts (kube-prometheus-stack, loki, victoria-metrics-single). With a standalone Helm install: `helm dependency update`.
+This fetches subcharts (kube-prometheus-stack, victoria-metrics-single, victoria-logs-single, opentelemetry-collector, blackbox exporter, optional VM/VL cluster charts). With a standalone Helm install: `helm dependency update`.
 
 ---
 

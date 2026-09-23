@@ -2,7 +2,7 @@
 
 Operational guide for Grafana alert **HTTPRoute Probe Failed** (`blackbox-probe-success`, team **assembly**, severity **warning**).
 
-Repository: `YOUR_ORG/assembly/observability` (`charts/observability-central` alert rules, `charts/observability-edge` blackbox targets)
+Repository: `observability-security-stack` (`charts/observability-central` alert rules, `charts/observability-edge` blackbox targets)
 
 ---
 
@@ -27,7 +27,7 @@ Probe metrics originate from **observability-edge** on each assembly cluster: th
 
 ## Common causes
 
-1. **Wrong probe path (most common for new HTTPRoutes)** — The generator defaults to `/` when no health-like path exists on the HTTPRoute. Many apps return **404 on `/`** while a dedicated health or API path returns success (see incident 2026-09-22 below).
+1. **Wrong probe path (most common for new HTTPRoutes)** — The generator defaults to `/` when no health-like path exists on the HTTPRoute. Many apps return **404 on `/`** while a dedicated health or API path returns success (see example below).
 2. **Wrong blackbox module** — SSO routes need `https_sso`, public APIs `https_2xx`, MCP endpoints `https_mcp` (accepts 405/406 where applicable).
 3. **Real outage** — Gateway, TLS, or backend down; HTTPRoute not `Accepted` / backends unhealthy.
 4. **Stale targets file** — HTTPRoutes changed in `k8s-<cluster>` but `values-blackbox-targets-<cluster>.yaml` was not regenerated and committed.
@@ -139,42 +139,15 @@ MCP module accepts HTTP **200, 302, 401, 405, 406** (406 without SSE client head
 
 ---
 
-## Incident history: 2026-09-22 (development)
+## Example: API-only HTTPRoutes
 
-### Timeline
+Blackbox probed **`/`** for routes that only expose **`/api/health`** or **`/mcp`**. Root returned **404**, so **`probe_success=0`** until **`PROBE_PATH_OVERRIDES`** and module **`https_mcp`** were added in `scripts/generate-blackbox-targets.py` and edge values were regenerated.
 
-| When | What |
-|------|------|
-| From **2026-09-03** | Alert **`[FIRING:2] HTTPRoute Probe Failed`** on cluster **development**, team **assembly** (~3 weeks, severity warning). |
-| **2026-09-22** ~10:50 UTC+2 | Fix deployed via GitOps (commit **`ddeb19d`** on `main`). |
-| **2026-09-22** 10:59 UTC+2 | Alert **[RESOLVED]** (~9 minutes after Argo sync of `development-observability-edge`). |
+**Lessons:**
 
-### Root cause
-
-Blackbox probed **`/`** for **dask** and **stac-mcp**. Both return **404** on the root path, so **`probe_success=0`** persisted:
-
-| Host | `/` | Correct probe path | Expected on correct path |
-|------|-----|--------------------|---------------------------|
-| `dask.development.yourdomain.tld` | 404 | `/api/health` | 200 |
-| `stac-mcp.development.yourdomain.tld` | 404 | `/mcp` | 406 without SSE headers (valid for `https_mcp`) |
-
-### Fix (commit `ddeb19d`)
-
-**Message:** `fix(blackbox): correct dask and stac-mcp HTTPRoute probes in development`
-
-| File | Change |
-|------|--------|
-| `scripts/generate-blackbox-targets.py` | SSO/public/MCP classification; path overrides for dask and stac-mcp; new scrape job **`blackbox-httproutes-mcp`**. |
-| `charts/observability-edge/values.yaml` | New module **`https_mcp`** with `valid_status_codes: [200, 302, 401, 405, 406]`. |
-| `charts/observability-edge/values-blackbox-targets-development.yaml` | Targets: dask → `/api/health`, stac-mcp → `/mcp`; federate includes **`blackbox-httproutes-mcp`**. |
-
-**Deploy:** push to `origin/main` → Argo CD **`development-observability-edge`** → **Synced / Healthy** → probes green → alert resolved.
-
-### Lessons learned
-
-- Defaulting probes to **`/`** is unsafe for HTTPRoutes that only expose APIs on subpaths.
-- MCP and similar APIs need a **dedicated blackbox module** and job so success codes (e.g. 406) are not treated as failure.
-- After changing routes in **`k8s-development`**, always **regenerate** blackbox values and verify **`probe_success`** before closing the alert.
+- Defaulting probes to **`/`** is unsafe when the app serves health on a subpath.
+- MCP-style endpoints may need module **`https_mcp`** and status codes such as **406** without SSE client headers.
+- After HTTPRoute changes in the cluster GitOps repo, regenerate blackbox target YAML and verify **`probe_success`** before closing the alert.
 
 ---
 

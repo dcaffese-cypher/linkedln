@@ -1,6 +1,6 @@
 # Security Observability Blueprint (Kubernetes)
 
-Production-grade security architecture aligned to the current observability stack (`Prometheus`, `Grafana`, `Loki`, `OpenTelemetry`) in namespace `observability`.
+Production-grade security architecture aligned to the current observability stack (`Prometheus`, `Grafana`, `Victoria Logs`, `Victoria Metrics`, `OpenTelemetry`) in namespace `observability`.
 
 ---
 
@@ -11,7 +11,7 @@ For this cluster, prioritize a cloud-native approach:
 - **Runtime threat detection:** `Falco`
 - **Vulnerability and misconfiguration scanning:** `Trivy Operator`
 - **Admission/policy guardrails:** `Kyverno`
-- **Correlation and alerting:** `Loki` + `Grafana Alerting` (+ optional Prometheus metrics)
+- **Correlation and alerting:** `Victoria Logs` + `Grafana Alerting` (+ Prometheus / Victoria Metrics)
 
 For Kubernetes-first operations this stack reduces operational overhead and integrates directly with the existing platform.
 
@@ -25,14 +25,14 @@ For Kubernetes-first operations this stack reduces operational overhead and inte
 2. `Falco` detects suspicious behavior (container escape patterns, crypto miners, shell in container, privileged misuse).
 3. `Trivy Operator` continuously scans images, workloads, and cluster configs, producing CRDs and Kubernetes events.
 4. `Kyverno` enforces preventive policy at admission time (deny or audit).
-5. Security events are centralized in `Loki`.
+5. Security events are centralized in `Victoria Logs` (OTLP via the gateway or forwarders).
 6. `Grafana` dashboards and alert rules provide triage and notification.
 7. Runbooks drive incident response: detect -> scope -> contain -> recover.
 
 ### 2.2 Namespaces and boundaries
 
 - `security`: Falco, Trivy Operator, Kyverno
-- `observability`: Prometheus, Loki, Grafana, OTel
+- `observability`: Prometheus, Victoria Metrics, Victoria Logs, Grafana, OTel
 
 Use dedicated service accounts and namespace-scoped RBAC where possible. Keep cluster-wide permissions only for components that require them (Falco DaemonSet, policy engine controllers, vulnerability scanner controllers).
 
@@ -82,11 +82,11 @@ helm upgrade --install kyverno kyverno/kyverno \
 
 ## 4. Integrating with observability-central
 
-### 4.1 Loki ingestion for security events
+### 4.1 Victoria Logs ingestion for security events
 
-Primary objective: all relevant security events must be queryable in Grafana Explore and alertable from Grafana Alerting.
+Primary objective: all relevant security events must be queryable in Grafana Explore (Victoria Logs) and alertable from Grafana Alerting.
 
-- Ship Falco events to Loki (via Falco outputs or a sidekick/forwarder depending on environment standard).
+- Ship Falco events via OTLP HTTP to the central gateway (`/v1/logs`) or use a forwarder that emits OTLP with stable labels.
 - Keep stable labels for correlation:
   - `cluster`
   - `namespace`
@@ -135,7 +135,7 @@ Promote policy gates namespace by namespace to avoid deployment disruption.
 ### Day 0-30 (foundation)
 
 - Deploy `Falco`, `Trivy Operator`, `Kyverno` in `security` namespace.
-- Enable security event ingestion to `Loki`.
+- Enable security event ingestion to `Victoria Logs`.
 - Publish first Grafana security dashboard and alert rules.
 - Create operational runbook for triage and containment.
 
@@ -160,7 +160,7 @@ Promote policy gates namespace by namespace to avoid deployment disruption.
 - **Noise flood in alerts:** start with conservative rules and tune by environment.
 - **Performance impact:** set resource requests/limits and monitor daemon/controller overhead.
 - **Policy rollout regressions:** begin with `audit` mode and phased `enforce`.
-- **Data retention growth (Loki):** review retention and labels cardinality to control cost.
+- **Data retention growth (Victoria Logs):** review retention and label cardinality to control cost.
 
 ---
 
