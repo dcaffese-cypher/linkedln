@@ -2,7 +2,7 @@
 
 Unified document: stack architecture, risks, implemented improvements, and current cluster status (namespace `observability`).
 
-Repository: `YOUR_ORG/assembly/observability` (structure: `charts/observability-central`, `move-to-k8s-inf/`, `docs/`).
+Repository: `YOUR_ORG/assembly/observability` (structure: `charts/observability-central`, `gitops/`, `docs/`).
 
 ---
 

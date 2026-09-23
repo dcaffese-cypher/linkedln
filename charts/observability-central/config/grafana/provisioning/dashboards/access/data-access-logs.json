@@ -33,7 +33,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "**Defaults:** `filter=.*` (all paths), `status=.*` (all statuses), `search=.*`.\n\n| Variable | Applied as | Examples |\n|---|---|---|\n| **filter** | `path:~\"\u2026\"` **or** `request:~\"\u2026\"` | `.*`, `/collections`, `GET ` |\n| **status** | `status:~\"\u2026\"` on field `status` | `.*`, `200`, `206`, `404` \u2014 **not** `status=200` free text |\n| **search** | `request:~\"\u2026\"` | free regex on full request line |\n\nUseful fields: `client_ip`, `status`, `path`, `method`, `request`, `response_size`, `request_time`."
+        "content": "**Defaults:** `filter=.*` (all paths), `status=.*` (all statuses), `search=.*`.\n\n| Variable | Applied as | Examples |\n|---|---|---|\n| **filter** | `path:~\"\u2026\"` **or** `request:~\"\u2026\"` | `.*`, `/collections`, `GET ` |\n| **status** | `status:~\"\u2026\"` on field `status` | `.*`, `200`, `206`, `404` \u2014 **not** `status=200` free text |\n| **search** | `request:~\"\u2026\"` | free regex on full request line |\n\n**Fields:** legacy nginx JSON used `client_ip`, `path`, `method`. APISIX combined (`apisix_hda`) uses `remote`, `request`, `response_size`, `status` \u2014 dashboards coalesce `client_ip` from `remote` and derive `path` from `request` where needed."
       }
     },
     {
@@ -81,7 +81,7 @@
             "uid": "victoria-logs"
           },
           "editorMode": "code",
-          "expr": "team:=\"access\" \"service.name\":=\"hda\" job:=\"nginx_hda\" (path:~\"$filter\" or request:~\"$filter\") status:~\"$status\" request:~\"$search\" | format \"<client_ip> <status> <method> <path> bytes=<response_size> t=<request_time>s | <request>\" | sort by (_time) desc",
+          "expr": "team:=\"access\" \"service.name\":=\"hda\" job:=\"nginx_hda\" (path:~\"$filter\" or request:~\"$filter\") status:~\"$status\" request:~\"$search\" | coalesce(client_ip, remote) as client_ip | extract \"<method> <path>\" from request | format \"<client_ip> <status> <method> <path> bytes=<response_size> t=<request_time>s | <request>\" | sort by (_time) desc",
           "queryType": "range",
           "refId": "A",
           "maxLines": 500,
@@ -172,7 +172,7 @@
             "uid": "victoria-logs"
           },
           "editorMode": "code",
-          "expr": "team:=\"access\" \"service.name\":=\"hda\" job:=\"nginx_hda\" (path:~\"$filter\" or request:~\"$filter\") status:~\"$status\" request:~\"$search\" | client_ip:~\".+\" | stats by (client_ip) sum(response_size) bytes",
+          "expr": "team:=\"access\" \"service.name\":=\"hda\" job:=\"nginx_hda\" (path:~\"$filter\" or request:~\"$filter\") status:~\"$status\" request:~\"$search\" | coalesce(client_ip, remote) as client_ip | client_ip:~\".+\" | stats by (client_ip) sum(response_size) bytes",
           "queryType": "stats",
           "refId": "A"
         }
@@ -276,7 +276,7 @@
             "uid": "victoria-logs"
           },
           "editorMode": "code",
-          "expr": "team:=\"access\" \"service.name\":=\"hda\" job:=\"nginx_hda\" (path:~\"$filter\" or request:~\"$filter\") status:~\"$status\" request:~\"$search\" | client_ip:~\".+\" | stats by (client_ip) count() requests",
+          "expr": "team:=\"access\" \"service.name\":=\"hda\" job:=\"nginx_hda\" (path:~\"$filter\" or request:~\"$filter\") status:~\"$status\" request:~\"$search\" | coalesce(client_ip, remote) as client_ip | client_ip:~\".+\" | stats by (client_ip) count() requests",
           "queryType": "stats",
           "refId": "A"
         }
@@ -392,7 +392,7 @@
             "uid": "victoria-logs"
           },
           "editorMode": "code",
-          "expr": "team:=\"access\" \"service.name\":=\"hda\" job:=\"nginx_hda\" (path:~\"$filter\" or request:~\"$filter\") status:~\"$status\" request:~\"$search\" | extract \"/collections/<collection>/\" from path | collection:~\".+\" | stats by (collection) sum(response_size) bytes",
+          "expr": "team:=\"access\" \"service.name\":=\"hda\" job:=\"nginx_hda\" (path:~\"$filter\" or request:~\"$filter\") status:~\"$status\" request:~\"$search\" | extract \"<method> <path>\" from request | extract \"/collections/<collection>/\" from path | collection:~\".+\" | stats by (collection) sum(response_size) bytes",
           "queryType": "stats",
           "refId": "A"
         }
@@ -698,5 +698,5 @@
   "timezone": "browser",
   "title": "Data Access Logs",
   "uid": "f44a78ce-5ca7-407e-a748-cbd72e8d72c3",
-  "version": 4
+  "version": 5
 }

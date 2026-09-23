@@ -1,1897 +1,977 @@
 apiVersion: 1
-# noDataState policy:
-# - OK: empty series means healthy or metrics optional/absent (stops DatasourceNoData Teams spam).
-# - Alerting: only for critical pipeline health (VM ingestion, OTel gateway) where missing data is the signal.
-# Force replace of Namespace CPU Spike so Grafana applies the namespace exclude
-# (file updates to an existing provisioned UID were not taking effect in Grafana 12).
+# Org-1/org-2 Cloud nvswitch copies must not exist: they notified Assembly Mission (cu/13).
+# Grafana 12.1 deleteRules in the same file as groups can leave those groups unapplied,
+# so only the nvswitch (and retired) UIDs stay in deleteRules. Platform/k8s groups below
+# are upserted and must not be deleted. Canonical Cloud switch alerts: org 5 Network Switches.
 deleteRules:
-  - orgId: 2
-    uid: k8s-ns-cpu-spike
+- orgId: 2
+  uid: k8s-ns-cpu-spike
+- orgId: 2
+  uid: k8s-vmstorage-pvc-full
+- orgId: 2
+  uid: k8s-vlstorage-pvc-full
+- orgId: 2
+  uid: k8s-node-not-ready
+- orgId: 2
+  uid: k8s-ns-cpu-spike-v2
+- orgId: 2
+  uid: k8s-cpu-high
+- orgId: 2
+  uid: k8s-memory-high
+- orgId: 1
+  uid: aew20ifna6whsd
+- orgId: 1
+  uid: eew1wfes15vk0d
+- orgId: 1
+  uid: bew278blq5gcgc
+- orgId: 1
+  uid: aew27tv9w1tkwc
+- orgId: 1
+  uid: bew28dfk1f3eoe
+- orgId: 1
+  uid: few2ab9qh80zkd
+- orgId: 1
+  uid: few2ajwd9nda8f
+- orgId: 1
+  uid: dew2g1qpfgxdsd
+- orgId: 1
+  uid: eew2g4z671blsb
+- orgId: 1
+  uid: dew2gp2hc270gf
+- orgId: 1
+  uid: dew2gv9d1wge8a
+- orgId: 1
+  uid: few2h4mnbbq4ga
 groups:
-    - orgId: 1
-      name: 1m
-      folder: Observability Stack
-      interval: 1m
-      rules:
-        - uid: aew20ifna6whsd
-          title: Interfaces went down within 5 minutes
-          condition: C
-          data:
-            - refId: B
-              relativeTimeRange:
-                from: 900
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                exemplar: false
-                expr: "(nvswitch_interface_oper_state{instance=~\".*\"} == 2\r\n  or nvswitch_interface_oper_state{instance=~\".*\"} == 8)\r\nand on(instance, interface)\r\n  (changes(nvswitch_interface_oper_state{instance=~\".*\"}[5m]) > 0)\r\n"
-                instant: false
-                interval: ""
-                intervalMs: 60000
-                legendFormat: '{{instance}} {{interface}}'
-                maxDataPoints: 43200
-                range: true
-                refId: B
-            - refId: A
-              datasourceUid: __expr__
-              model:
-                conditions:
-                    - evaluator:
-                        params: []
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                            - A
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                datasource:
-                    type: __expr__
-                    uid: __expr__
-                expression: B
-                intervalMs: 1000
-                maxDataPoints: 43200
-                reducer: last
-                refId: A
-                type: reduce
-            - refId: C
-              datasourceUid: __expr__
-              model:
-                conditions:
-                    - evaluator:
-                        params:
-                            - 0
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                            - C
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                datasource:
-                    type: __expr__
-                    uid: __expr__
-                expression: A
-                intervalMs: 1000
-                maxDataPoints: 43200
-                refId: C
-                type: threshold
-          dashboardUid: 4bce95bd-8428-416d-afdd-013deab4cd28
-          panelId: 5
-          noDataState: OK
-          execErrState: Error
-          for: 1m
-          annotations:
-            __dashboardUid__: 4bce95bd-8428-416d-afdd-013deab4cd28
-            __panelId__: "5"
-            summary: interface issue (instance={{ $labels.instance }}, interface={{ $labels.interface }})
-          labels:
-            severity: critical
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-        - uid: eew1wfes15vk0d
-          title: bond is down
-          condition: C
-          data:
-            - refId: A
-              relativeTimeRange:
-                from: 900
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                expr: "nvswitch_interface_info{operstate=\"down\", instance=~\".*\"} == 1\r\n"
-                instant: true
-                intervalMs: 1000
-                legendFormat: __auto
-                maxDataPoints: 43200
-                range: false
-                refId: A
-            - refId: C
-              datasourceUid: __expr__
-              model:
-                conditions:
-                    - evaluator:
-                        params:
-                            - 1
-                        type: eq
-                      operator:
-                        type: and
-                      query:
-                        params:
-                            - C
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                datasource:
-                    type: __expr__
-                    uid: __expr__
-                expression: A
-                intervalMs: 1000
-                maxDataPoints: 43200
-                refId: C
-                type: threshold
-          dashboardUid: 4bce95bd-8428-416d-afdd-013deab4cd28
-          panelId: 29
-          noDataState: OK
-          execErrState: Error
-          for: 1m
-          annotations:
-            __dashboardUid__: 4bce95bd-8428-416d-afdd-013deab4cd28
-            __panelId__: "29"
-            description: Bond '{{ $labels.ifalias }}' (interface '{{ $labels.interface }}') on '{{ $labels.instance }}' is DOWN
-            summary: Bond '{{ $labels.ifalias }}' is DOWN
-          labels:
-            severity: critical
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-        - uid: bew278blq5gcgc
-          title: Flaps
-          condition: C
-          data:
-            - refId: A
-              relativeTimeRange:
-                from: 43200
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                expr: "nvswitch_interface_oper_state{instance=~\".*\"} == 2\r\nand on(instance, interface)\r\n    (changes(nvswitch_interface_oper_state{instance=~\".*\"}[5m]) > 2)"
-                instant: true
-                interval: ""
-                intervalMs: 60000
-                legendFormat: '{{instance}} {{interface}}'
-                maxDataPoints: 43200
-                range: false
-                refId: A
-            - refId: C
-              datasourceUid: __expr__
-              model:
-                conditions:
-                    - evaluator:
-                        params:
-                            - 0
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                            - C
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                datasource:
-                    type: __expr__
-                    uid: __expr__
-                expression: A
-                intervalMs: 1000
-                maxDataPoints: 43200
-                refId: C
-                type: threshold
-          dashboardUid: 4bce95bd-8428-416d-afdd-013deab4cd28
-          panelId: 6
-          noDataState: OK
-          execErrState: Error
-          for: 1m
-          annotations:
-            __dashboardUid__: 4bce95bd-8428-416d-afdd-013deab4cd28
-            __panelId__: "6"
-            description: |-
-                The operational state of interface {{ $labels.interface }} on switch {{ $labels.instance }} is DOWN.
-                    The interface has changed state more than twice in the last 5 minutes, indicating flapping.
-            summary: Interface {{ $labels.interface }} on {{ $labels.instance }} is down
-          labels:
-            severity: warning
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-        - uid: aew27tv9w1tkwc
-          title: Proto and carrier down
-          condition: D
-          data:
-            - refId: A
-              relativeTimeRange:
-                from: 43200
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                exemplar: false
-                expr: "increase(nvswitch_interface_proto_down_total{instance=~\".*\"}[5m]) > 0\r\n"
-                format: time_series
-                instant: false
-                interval: ""
-                intervalMs: 60000
-                legendFormat: protodown {{instance}} {{interface}}
-                maxDataPoints: 43200
-                range: true
-                refId: A
-            - refId: B
-              relativeTimeRange:
-                from: 43200
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                exemplar: false
-                expr: "increase(nvswitch_interface_carrier_down_changes_total{instance=~\".*\"}[5m]) > 0\r\n"
-                format: time_series
-                instant: false
-                interval: ""
-                intervalMs: 60000
-                legendFormat: carrierdown {{instance}} {{interface}}
-                maxDataPoints: 43200
-                range: true
-                refId: B
-            - refId: C
-              datasourceUid: __expr__
-              model:
-                conditions:
-                    - evaluator:
-                        params: []
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                            - C
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                datasource:
-                    type: __expr__
-                    uid: __expr__
-                expression: A
-                intervalMs: 1000
-                maxDataPoints: 43200
-                reducer: last
-                refId: C
-                type: reduce
-            - refId: D
-              datasourceUid: __expr__
-              model:
-                conditions:
-                    - evaluator:
-                        params:
-                            - 0
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                            - D
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                datasource:
-                    type: __expr__
-                    uid: __expr__
-                expression: C
-                intervalMs: 1000
-                maxDataPoints: 43200
-                refId: D
-                type: threshold
-          dashboardUid: 4bce95bd-8428-416d-afdd-013deab4cd28
-          panelId: 11
-          noDataState: OK
-          execErrState: Error
-          for: 1m
-          annotations:
-            __dashboardUid__: 4bce95bd-8428-416d-afdd-013deab4cd28
-            __panelId__: "11"
-            description: |-
-                The interface {{ $labels.interface }} on switch {{ $labels.instance }} experienced a carrier down event
-                    within the last 5 minutes. This indicates a potential link issue or flapping.
-            summary: Interface carrier went down on {{ $labels.interface }} ({{ $labels.instance }})
-          labels:
-            severity: warning
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-        - uid: bew28dfk1f3eoe
-          title: Interfaces with FCS, PHY, and CRC_Align Errors
-          condition: E
-          data:
-            - refId: A
-              relativeTimeRange:
-                from: 43200
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                expr: "increase(nvswitch_interface_dot3_stats_fcs_errors[5m])  > 0\r\n"
-                format: time_series
-                instant: true
-                interval: ""
-                intervalMs: 60000
-                legendFormat: 'fcs: {{instance}} {{interface}}'
-                maxDataPoints: 43200
-                range: false
-                refId: A
-            - refId: B
-              relativeTimeRange:
-                from: 43200
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                expr: increase(nvswitch_interface_phy_stats_phy_effective_errors[5m]) > 0
-                instant: false
-                interval: ""
-                intervalMs: 60000
-                legendFormat: 'phy: {{instance}} {{interface}}'
-                maxDataPoints: 43200
-                range: true
-                refId: B
-            - refId: D
-              relativeTimeRange:
-                from: 43200
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                expr: increase(nvswitch_interface_ether_stats_crc_align_errors[5]) > 0
-                instant: false
-                interval: ""
-                intervalMs: 60000
-                legendFormat: 'crc: {{instance}} {{interface}}'
-                maxDataPoints: 43200
-                range: true
-                refId: D
-            - refId: C
-              datasourceUid: __expr__
-              model:
-                conditions:
-                    - evaluator:
-                        params: []
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                            - C
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                datasource:
-                    type: __expr__
-                    uid: __expr__
-                expression: A
-                intervalMs: 1000
-                maxDataPoints: 43200
-                reducer: last
-                refId: C
-                type: reduce
-            - refId: E
-              datasourceUid: __expr__
-              model:
-                conditions:
-                    - evaluator:
-                        params:
-                            - 0
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                            - E
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                datasource:
-                    type: __expr__
-                    uid: __expr__
-                expression: C
-                intervalMs: 1000
-                maxDataPoints: 43200
-                refId: E
-                type: threshold
-          dashboardUid: 4bce95bd-8428-416d-afdd-013deab4cd28
-          panelId: 1
-          noDataState: OK
-          execErrState: Error
-          for: 1m
-          annotations:
-            __dashboardUid__: 4bce95bd-8428-416d-afdd-013deab4cd28
-            __panelId__: "1"
-            summary: errors detected on {{ $labels.interface }} ({{ $labels.instance }})
-          labels:
-            severity: warning
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-        - uid: few2ab9qh80zkd
-          title: 'txwait, drops and buffer '
-          condition: H
-          data:
-            - refId: A
-              relativeTimeRange:
-                from: 43200
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                expr: rate(nvswitch_interface_ether_stats_jabbers{instance=~".*"}[5m]) > 0
-                instant: true
-                interval: ""
-                intervalMs: 60000
-                legendFormat: 'jabbers: {{instance}} {{interface}}'
-                maxDataPoints: 43200
-                range: false
-                refId: A
-            - refId: B
-              relativeTimeRange:
-                from: 43200
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                expr: rate(nvswitch_interface_tx_int_cksm_err[5m]) > 0
-                instant: false
-                interval: ""
-                intervalMs: 60000
-                legendFormat: 'tx_cksm_err: {{instance}} {{interface}}'
-                maxDataPoints: 43200
-                range: true
-                refId: B
-            - refId: C
-              relativeTimeRange:
-                from: 43200
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                expr: rate(nvswitch_interface_rx_buffer_full[5m]) > 0
-                instant: false
-                interval: ""
-                intervalMs: 60000
-                legendFormat: 'rx_buf_full: {{instance}} {{interface}}'
-                maxDataPoints: 43200
-                range: true
-                refId: C
-            - refId: D
-              relativeTimeRange:
-                from: 43200
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                expr: increase(nvswitch_interface_ether_stats_drop_events[1m]) > 0
-                instant: false
-                interval: ""
-                intervalMs: 60000
-                legendFormat: 'ether_stats_drop: {{instance}} {{interface}}'
-                maxDataPoints: 43200
-                range: true
-                refId: D
-            - refId: E
-              relativeTimeRange:
-                from: 43200
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                expr: increase(nvswitch_interface_no_buffer_discard_mc[1m]) > 0
-                instant: false
-                interval: ""
-                intervalMs: 60000
-                legendFormat: 'no_buffer_discard_mc: {{instance}} {{interface}}'
-                maxDataPoints: 43200
-                range: true
-                refId: E
-            - refId: F
-              relativeTimeRange:
-                from: 43200
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                expr: increase(nvswitch_interface_tx_wait[1m]) > 0
-                instant: false
-                interval: ""
-                intervalMs: 60000
-                legendFormat: tx_wait {{instance}} {{interface}}
-                maxDataPoints: 43200
-                range: true
-                refId: F
-            - refId: G
-              datasourceUid: __expr__
-              model:
-                conditions:
-                    - evaluator:
-                        params: []
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                            - G
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                datasource:
-                    type: __expr__
-                    uid: __expr__
-                expression: A
-                intervalMs: 1000
-                maxDataPoints: 43200
-                reducer: last
-                refId: G
-                type: reduce
-            - refId: H
-              datasourceUid: __expr__
-              model:
-                conditions:
-                    - evaluator:
-                        params:
-                            - 0
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                            - H
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                datasource:
-                    type: __expr__
-                    uid: __expr__
-                expression: G
-                intervalMs: 1000
-                maxDataPoints: 43200
-                refId: H
-                type: threshold
-          dashboardUid: 4bce95bd-8428-416d-afdd-013deab4cd28
-          panelId: 13
-          noDataState: OK
-          execErrState: Error
-          for: 1m
-          annotations:
-            __dashboardUid__: 4bce95bd-8428-416d-afdd-013deab4cd28
-            __panelId__: "13"
-            summary: txwait, drops and buffer events on {{ $labels.interface }} ({{ $labels.instance }})
-          labels:
-            severity: warning
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-        - uid: few2ajwd9nda8f
-          title: outgoing packets/frames errors
-          condition: C
-          data:
-            - refId: A
-              relativeTimeRange:
-                from: 43200
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                expr: rate(nvswitch_interface_if_out_errors{instance=~".*"}[5m]) > 0
-                instant: true
-                interval: ""
-                intervalMs: 60000
-                legendFormat: '{{instance}} {{interface}}'
-                maxDataPoints: 43200
-                range: false
-                refId: A
-            - refId: C
-              datasourceUid: __expr__
-              model:
-                conditions:
-                    - evaluator:
-                        params:
-                            - 0
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                            - C
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                datasource:
-                    type: __expr__
-                    uid: __expr__
-                expression: A
-                intervalMs: 1000
-                maxDataPoints: 43200
-                refId: C
-                type: threshold
-          dashboardUid: 4bce95bd-8428-416d-afdd-013deab4cd28
-          panelId: 10
-          noDataState: OK
-          execErrState: Error
-          for: 1m
-          annotations:
-            __dashboardUid__: 4bce95bd-8428-416d-afdd-013deab4cd28
-            __panelId__: "10"
-            description: |-
-                The interface {{ $labels.interface }} on switch {{ $labels.instance }} has experienced
-                        outgoing errors in the last 5 minutes, which may indicate transmit issues or congestion.
-            summary: Outgoing errors detected on {{ $labels.interface }} ({{ $labels.instance }})
-          labels:
-            severity: info
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-        - uid: dew2g1qpfgxdsd
-          title: incoming packets/frames errors
-          condition: C
-          data:
-            - refId: A
-              relativeTimeRange:
-                from: 43200
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                expr: "increase(nvswitch_interface_if_in_errors{instance=~\".*\"}[1m]) > 0\r\n"
-                instant: true
-                interval: ""
-                intervalMs: 60000
-                legendFormat: '{{instance}} {{interface}}'
-                maxDataPoints: 43200
-                range: false
-                refId: A
-            - refId: C
-              datasourceUid: __expr__
-              model:
-                conditions:
-                    - evaluator:
-                        params:
-                            - 0
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                            - C
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                datasource:
-                    type: __expr__
-                    uid: __expr__
-                expression: A
-                intervalMs: 1000
-                maxDataPoints: 43200
-                refId: C
-                type: threshold
-          dashboardUid: 4bce95bd-8428-416d-afdd-013deab4cd28
-          panelId: 4
-          noDataState: OK
-          execErrState: Error
-          for: 1m
-          annotations:
-            __dashboardUid__: 4bce95bd-8428-416d-afdd-013deab4cd28
-            __panelId__: "4"
-            summary: incoming errors detected on {{ $labels.interface }} ({{ $labels.instance }})
-          labels:
-            severity: warning
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-        - uid: eew2g4z671blsb
-          title: symbol errors
-          condition: C
-          data:
-            - refId: A
-              relativeTimeRange:
-                from: 43200
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                expr: nvswitch_interface_dot3_stats_symbol_errors{instance=~".*"} > 0
-                instant: true
-                interval: ""
-                intervalMs: 60000
-                legendFormat: '{{instance}} {{interface}}'
-                maxDataPoints: 43200
-                range: false
-                refId: A
-            - refId: C
-              datasourceUid: __expr__
-              model:
-                conditions:
-                    - evaluator:
-                        params:
-                            - 0
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                            - C
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                datasource:
-                    type: __expr__
-                    uid: __expr__
-                expression: A
-                intervalMs: 1000
-                maxDataPoints: 43200
-                refId: C
-                type: threshold
-          dashboardUid: 4bce95bd-8428-416d-afdd-013deab4cd28
-          panelId: 12
-          noDataState: OK
-          execErrState: Error
-          for: 1m
-          annotations:
-            __dashboardUid__: 4bce95bd-8428-416d-afdd-013deab4cd28
-            __panelId__: "12"
-            summary: symbol errors detected on {{ $labels.interface }} ({{ $labels.instance }})
-          labels:
-            severity: warning
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-        - uid: dew2gp2hc270gf
-          title: outgoing discards
-          condition: C
-          data:
-            - refId: A
-              relativeTimeRange:
-                from: 43200
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                expr: ' increase(nvswitch_interface_if_out_discards{instance=~".*"}[1m]) > 0'
-                instant: true
-                interval: ""
-                intervalMs: 60000
-                legendFormat: '{{instance}} {{interface}}'
-                maxDataPoints: 43200
-                range: false
-                refId: A
-            - refId: C
-              datasourceUid: __expr__
-              model:
-                conditions:
-                    - evaluator:
-                        params:
-                            - 0
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                            - C
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                datasource:
-                    type: __expr__
-                    uid: __expr__
-                expression: A
-                intervalMs: 1000
-                maxDataPoints: 43200
-                refId: C
-                type: threshold
-          dashboardUid: 4bce95bd-8428-416d-afdd-013deab4cd28
-          panelId: 3
-          noDataState: OK
-          execErrState: Error
-          for: 1m
-          annotations:
-            __dashboardUid__: 4bce95bd-8428-416d-afdd-013deab4cd28
-            __panelId__: "3"
-            summary: Outgoing discards detected on {{ $labels.interface }} ({{ $labels.instance }})
-          labels:
-            severity: info
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-        - uid: dew2gv9d1wge8a
-          title: Packet discards due to loopback detection
-          condition: C
-          data:
-            - refId: A
-              relativeTimeRange:
-                from: 43200
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                expr: increase(nvswitch_interface_discards_loopback_filter{instance=~".*"}[5m]) > 0
-                instant: true
-                interval: ""
-                intervalMs: 60000
-                legendFormat: '{{instance}} {{interface}}'
-                maxDataPoints: 43200
-                range: false
-                refId: A
-            - refId: C
-              datasourceUid: __expr__
-              model:
-                conditions:
-                    - evaluator:
-                        params:
-                            - 0
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                            - C
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                datasource:
-                    type: __expr__
-                    uid: __expr__
-                expression: A
-                intervalMs: 1000
-                maxDataPoints: 43200
-                refId: C
-                type: threshold
-          dashboardUid: 4bce95bd-8428-416d-afdd-013deab4cd28
-          panelId: 7
-          noDataState: OK
-          execErrState: Error
-          for: 1m
-          annotations:
-            __dashboardUid__: 4bce95bd-8428-416d-afdd-013deab4cd28
-            __panelId__: "7"
-            summary: loopback detection on {{ $labels.interface }} ({{ $labels.instance }})
-          labels:
-            severity: warning
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-    - orgId: 1
-      name: observability-stack
-      folder: Observability Stack
-      interval: 1m
-      rules:
-        # Critical: empty query = Alerting. Use series that exist when the pipeline is healthy
-        # (legacy up{job=vmsingle|otel-deploy} never matched — permanent DatasourceNoData).
-        - uid: obs-victoria-metrics-up
-          title: VictoriaMetrics ingestion down
-          condition: C
-          data:
-            - refId: A
-              relativeTimeRange:
-                from: 300
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                datasource:
-                  type: prometheus
-                  uid: victoria-metrics
-                editorMode: code
-                expr: count(up{job=~"blackbox-https|blackbox-otlp"}) or vector(0)
-                instant: true
-                refId: A
-            - refId: C
-              datasourceUid: __expr__
-              model:
-                conditions:
-                  - evaluator:
-                      params:
-                        - 1
-                      type: lt
-                    operator:
-                      type: and
-                    query:
-                      params:
-                        - C
-                    reducer:
-                      params: []
-                      type: last
-                    type: query
-                datasource:
-                  type: __expr__
-                  uid: __expr__
-                expression: A
-                refId: C
-                type: threshold
-          noDataState: Alerting
-          execErrState: Error
-          for: 2m
-          annotations:
-            summary: "VictoriaMetrics ingestion appears down"
-            description: "No blackbox scrape targets are present in VictoriaMetrics (vmselect). Metrics ingestion or the query path is interrupted."
-          labels:
-            severity: critical
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-        - uid: obs-otel-deploy-up
-          title: OTel gateway (otel-deploy) down
-          condition: C
-          data:
-            - refId: A
-              relativeTimeRange:
-                from: 300
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                datasource:
-                  type: prometheus
-                  uid: victoria-metrics
-                editorMode: code
-                expr: probe_success{job="blackbox-otlp"}
-                instant: true
-                refId: A
-            - refId: C
-              datasourceUid: __expr__
-              model:
-                conditions:
-                  - evaluator:
-                      params:
-                        - 1
-                      type: lt
-                    operator:
-                      type: and
-                    query:
-                      params:
-                        - C
-                    reducer:
-                      params: []
-                      type: last
-                    type: query
-                datasource:
-                  type: __expr__
-                  uid: __expr__
-                expression: A
-                refId: C
-                type: threshold
-          noDataState: Alerting
-          execErrState: Error
-          for: 2m
-          annotations:
-            summary: "OTel gateway is down"
-            description: "Blackbox OTLP probe for {{ $labels.instance }} failed (or probe series missing). OTLP ingestion from edge clusters may be interrupted."
-          labels:
-            severity: critical
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-        - uid: obs-pod-crashlooping
-          title: Pod CrashLoopBackOff (observability ns)
-          condition: C
-          data:
-            - refId: A
-              relativeTimeRange:
-                from: 600
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                datasource:
-                  type: prometheus
-                  uid: victoria-metrics
-                editorMode: code
-                expr: increase(kube_pod_container_status_restarts_total{namespace="observability"}[10m]) > 3
-                instant: true
-                refId: A
-            - refId: C
-              datasourceUid: __expr__
-              model:
-                conditions:
-                  - evaluator:
-                      params:
-                        - 0
-                      type: gt
-                    operator:
-                      type: and
-                    query:
-                      params:
-                        - C
-                    reducer:
-                      params: []
-                      type: last
-                    type: query
-                datasource:
-                  type: __expr__
-                  uid: __expr__
-                expression: A
-                refId: C
-                type: threshold
-          noDataState: OK
-          execErrState: Error
-          for: 1m
-          annotations:
-            summary: "Pod {{ $labels.pod }} in CrashLoopBackOff (observability)"
-            description: "Pod {{ $labels.pod }} container {{ $labels.container }} has restarted more than 3 times in the last 10 minutes."
-          labels:
-            severity: warning
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-        - uid: obs-pvc-almost-full
-          title: PVC almost full (observability ns)
-          condition: C
-          data:
-            - refId: A
-              relativeTimeRange:
-                from: 300
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                datasource:
-                  type: prometheus
-                  uid: victoria-metrics
-                editorMode: code
-                expr: |
-                  (
-                    kubelet_volume_stats_used_bytes{namespace="observability"}
-                    / kubelet_volume_stats_capacity_bytes{namespace="observability"}
-                  ) * 100 > 85
-                instant: true
-                refId: A
-            - refId: C
-              datasourceUid: __expr__
-              model:
-                conditions:
-                  - evaluator:
-                      params:
-                        - 0
-                      type: gt
-                    operator:
-                      type: and
-                    query:
-                      params:
-                        - C
-                    reducer:
-                      params: []
-                      type: last
-                    type: query
-                datasource:
-                  type: __expr__
-                  uid: __expr__
-                expression: A
-                refId: C
-                type: threshold
-          noDataState: OK
-          execErrState: Error
-          for: 10m
-          annotations:
-            summary: "PVC {{ $labels.persistentvolumeclaim }} is >85% full"
-            description: "Volume {{ $labels.persistentvolumeclaim }} in namespace observability is running out of space. Used: {{ $value | printf \"%.1f\" }}%."
-          labels:
-            severity: warning
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-    - orgId: 1
-      name: edge-health
-      folder: Observability Stack
-      interval: 1m
-      rules:
-        # Use raw probe series + threshold so healthy targets stay Normal (not DatasourceNoData).
-        - uid: edge-endpoint-down
-          title: Public endpoint down
-          condition: C
-          data:
-            - refId: A
-              relativeTimeRange:
-                from: 300
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                datasource:
-                  type: prometheus
-                  uid: victoria-metrics
-                editorMode: code
-                expr: probe_success{job="blackbox-https"}
-                instant: true
-                refId: A
-            - refId: C
-              datasourceUid: __expr__
-              model:
-                conditions:
-                  - evaluator:
-                      params:
-                        - 1
-                      type: lt
-                    operator:
-                      type: and
-                    query:
-                      params:
-                        - C
-                    reducer:
-                      params: []
-                      type: last
-                    type: query
-                datasource:
-                  type: __expr__
-                  uid: __expr__
-                expression: A
-                refId: C
-                type: threshold
-          noDataState: OK
-          execErrState: Error
-          for: 2m
-          annotations:
-            summary: "Public endpoint {{ $labels.instance }} is DOWN"
-            description: "Blackbox probe failed for {{ $labels.instance }}. Check Gateway/HTTPRoute and backend pod."
-          labels:
-            severity: critical
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-        - uid: edge-cert-expiry-warning
-          title: TLS certificate expiring soon (< 21 days)
-          condition: C
-          data:
-            - refId: A
-              relativeTimeRange:
-                from: 300
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                datasource:
-                  type: prometheus
-                  uid: victoria-metrics
-                editorMode: code
-                expr: (probe_ssl_earliest_cert_expiry{job="blackbox-https"} - time()) / 86400
-                instant: true
-                refId: A
-            - refId: C
-              datasourceUid: __expr__
-              model:
-                conditions:
-                  - evaluator:
-                      params:
-                        - 21
-                      type: lt
-                    operator:
-                      type: and
-                    query:
-                      params:
-                        - C
-                    reducer:
-                      params: []
-                      type: last
-                    type: query
-                datasource:
-                  type: __expr__
-                  uid: __expr__
-                expression: A
-                refId: C
-                type: threshold
-          noDataState: OK
-          execErrState: Error
-          for: 1h
-          annotations:
-            summary: "TLS cert for {{ $labels.instance }} expires in < 21 days"
-            description: "Certificate for {{ $labels.instance }} will expire soon. Check cert-manager and Gateway listener."
-          labels:
-            severity: warning
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-        - uid: edge-cert-expiry-critical
-          title: TLS certificate expiring soon (< 7 days)
-          condition: C
-          data:
-            - refId: A
-              relativeTimeRange:
-                from: 300
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                datasource:
-                  type: prometheus
-                  uid: victoria-metrics
-                editorMode: code
-                expr: (probe_ssl_earliest_cert_expiry{job="blackbox-https"} - time()) / 86400
-                instant: true
-                refId: A
-            - refId: C
-              datasourceUid: __expr__
-              model:
-                conditions:
-                  - evaluator:
-                      params:
-                        - 7
-                      type: lt
-                    operator:
-                      type: and
-                    query:
-                      params:
-                        - C
-                    reducer:
-                      params: []
-                      type: last
-                    type: query
-                datasource:
-                  type: __expr__
-                  uid: __expr__
-                expression: A
-                refId: C
-                type: threshold
-          noDataState: OK
-          execErrState: Error
-          for: 30m
-          annotations:
-            summary: "TLS cert for {{ $labels.instance }} expires in < 7 days — URGENT"
-            description: "Certificate for {{ $labels.instance }} is about to expire. Immediate action required."
-          labels:
-            severity: critical
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-        - uid: few2h4mnbbq4ga
-          title: Discards Egress STP filter
-          condition: C
-          data:
-            - refId: B
-              relativeTimeRange:
-                from: 43200
-                to: 0
-              datasourceUid: victoria-metrics
-              model:
-                adhocFilters: []
-                datasource:
-                    type: prometheus
-                    uid: victoria-metrics
-                editorMode: code
-                expr: rate(nvswitch_interface_discards_egress_stp_filter{instance=~".*"}[5m]) > 0
-                instant: false
-                interval: ""
-                intervalMs: 60000
-                legendFormat: '{{instance}} {{interface}}'
-                maxDataPoints: 43200
-                range: true
-                refId: B
-            - refId: A
-              datasourceUid: __expr__
-              model:
-                conditions:
-                    - evaluator:
-                        params: []
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                            - A
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                datasource:
-                    type: __expr__
-                    uid: __expr__
-                expression: B
-                intervalMs: 1000
-                maxDataPoints: 43200
-                reducer: last
-                refId: A
-                type: reduce
-            - refId: C
-              datasourceUid: __expr__
-              model:
-                conditions:
-                    - evaluator:
-                        params:
-                            - 0
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                            - C
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                datasource:
-                    type: __expr__
-                    uid: __expr__
-                expression: A
-                intervalMs: 1000
-                maxDataPoints: 43200
-                refId: C
-                type: threshold
-          dashboardUid: 4bce95bd-8428-416d-afdd-013deab4cd28
-          panelId: 8
-          noDataState: OK
-          execErrState: Error
-          for: 1m
-          annotations:
-            __dashboardUid__: 4bce95bd-8428-416d-afdd-013deab4cd28
-            __panelId__: "8"
-            summary: Discards Egress STP filter {{ $labels.interface }} ({{ $labels.instance }})
-          labels:
-            severity: warning
-          isPaused: false
-          notification_settings:
-            receiver: assembly-teams-example
-
-    - orgId: 2
-      name: k8s-resource-alerts
-      folder: Kubernetes
-      interval: 1m
-      rules:
-        - uid: k8s-cpu-high
-          title: "Node CPU Usage High (>80%)"
-          condition: B
-          for: 5m
-          noDataState: OK
-          execErrState: Error
-          notification_settings:
-            receiver: assembly-teams-example
-          labels:
-            severity: warning
-            team: assembly
-            dashboard: k8s-resource-overview
-          annotations:
-            description: "Node {{ $labels.node }} CPU usage is above 80%. Check running pods."
-            summary: "High CPU on node {{ $labels.node }}"
-          data:
-            - refId: A
-              datasourceUid: victoria-metrics
-              queryType: ""
-              relativeTimeRange:
-                from: 600
-                to: 0
-              model:
-                refId: A
-                datasource:
-                  type: prometheus
-                  uid: victoria-metrics
-                expr: "sum(rate(container_cpu_usage_seconds_total{container!=\"\",id!=\"\"}[5m])) by (node) / sum(kube_node_status_allocatable{resource=\"cpu\",unit=\"core\"}) by (node) * 100"
-                instant: true
-                intervalMs: 60000
-                maxDataPoints: 43200
-            - refId: B
-              datasourceUid: __expr__
-              queryType: ""
-              relativeTimeRange:
-                from: 600
-                to: 0
-              model:
-                refId: B
-                type: threshold
-                datasource:
-                  type: __expr__
-                  uid: __expr__
-                expression: A
-                conditions:
-                  - evaluator:
-                      type: gt
-                      params: [80]
-                    operator:
-                      type: and
-                    query:
-                      params: [A]
-                    reducer:
-                      type: last
-                      params: []
-                    type: query
-
-        - uid: k8s-memory-high
-          title: "Node Memory Usage High (>85%)"
-          condition: B
-          for: 5m
-          noDataState: OK
-          execErrState: Error
-          notification_settings:
-            receiver: assembly-teams-example
-          labels:
-            severity: warning
-            team: assembly
-            dashboard: k8s-resource-overview
-          annotations:
-            description: "Node {{ $labels.node }} memory usage is above 85%."
-            summary: "High memory on node {{ $labels.node }}"
-          data:
-            - refId: A
-              datasourceUid: victoria-metrics
-              queryType: ""
-              relativeTimeRange:
-                from: 600
-                to: 0
-              model:
-                refId: A
-                datasource:
-                  type: prometheus
-                  uid: victoria-metrics
-                expr: "sum(container_memory_working_set_bytes{container!=\"\",id!=\"\"}) by (node) / sum(kube_node_status_allocatable{resource=\"memory\",unit=\"byte\"}) by (node) * 100"
-                instant: true
-                intervalMs: 60000
-                maxDataPoints: 43200
-            - refId: B
-              datasourceUid: __expr__
-              queryType: ""
-              relativeTimeRange:
-                from: 600
-                to: 0
-              model:
-                refId: B
-                type: threshold
-                datasource:
-                  type: __expr__
-                  uid: __expr__
-                expression: A
-                conditions:
-                  - evaluator:
-                      type: gt
-                      params: [85]
-                    operator:
-                      type: and
-                    query:
-                      params: [A]
-                    reducer:
-                      type: last
-                      params: []
-                    type: query
-
-        - uid: k8s-pod-crashloop
-          title: "Pod CrashLoopBackOff (>3 restarts/15min)"
-          condition: B
-          for: 2m
-          noDataState: OK
-          execErrState: Error
-          notification_settings:
-            receiver: assembly-teams-example
-          labels:
-            severity: critical
-            team: assembly
-            dashboard: k8s-resource-overview
-          annotations:
-            description: "Pod {{ $labels.namespace }}/{{ $labels.pod }} restarted more than 3 times in last 15 min."
-            summary: "CrashLoop: {{ $labels.namespace }}/{{ $labels.pod }}"
-          data:
-            - refId: A
-              datasourceUid: victoria-metrics
-              queryType: ""
-              relativeTimeRange:
-                from: 900
-                to: 0
-              model:
-                refId: A
-                datasource:
-                  type: prometheus
-                  uid: victoria-metrics
-                expr: "increase(kube_pod_container_status_restarts_total[15m])"
-                instant: true
-                intervalMs: 60000
-                maxDataPoints: 43200
-            - refId: B
-              datasourceUid: __expr__
-              queryType: ""
-              relativeTimeRange:
-                from: 900
-                to: 0
-              model:
-                refId: B
-                type: threshold
-                datasource:
-                  type: __expr__
-                  uid: __expr__
-                expression: A
-                conditions:
-                  - evaluator:
-                      type: gt
-                      params: [3]
-                    operator:
-                      type: and
-                    query:
-                      params: [A]
-                    reducer:
-                      type: last
-                      params: []
-                    type: query
-
-        - uid: k8s-pvc-full
-          title: "PVC Storage Almost Full (>80%)"
-          condition: B
-          for: 10m
-          noDataState: OK
-          execErrState: Error
-          notification_settings:
-            receiver: assembly-teams-example
-          labels:
-            severity: warning
-            team: assembly
-            dashboard: k8s-resource-overview
-          annotations:
-            description: "PVC {{ $labels.persistentvolumeclaim }} in {{ $labels.namespace }} is above 80% capacity."
-            summary: "PVC {{ $labels.persistentvolumeclaim }} is almost full"
-          data:
-            - refId: A
-              datasourceUid: victoria-metrics
-              queryType: ""
-              relativeTimeRange:
-                from: 600
-                to: 0
-              model:
-                refId: A
-                datasource:
-                  type: prometheus
-                  uid: victoria-metrics
-                expr: "kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes * 100"
-                instant: true
-                intervalMs: 60000
-                maxDataPoints: 43200
-            - refId: B
-              datasourceUid: __expr__
-              queryType: ""
-              relativeTimeRange:
-                from: 600
-                to: 0
-              model:
-                refId: B
-                type: threshold
-                datasource:
-                  type: __expr__
-                  uid: __expr__
-                expression: A
-                conditions:
-                  - evaluator:
-                      type: gt
-                      params: [80]
-                    operator:
-                      type: and
-                    query:
-                      params: [A]
-                    reducer:
-                      type: last
-                      params: []
-                    type: query
-
-        # ASM26-285: node NotReady → Assembly Teams (team=assembly)
-        - uid: k8s-node-not-ready
-          title: "Kubernetes Node NotReady"
-          condition: B
-          for: 5m
-          noDataState: OK
-          execErrState: Error
-          notification_settings:
-            receiver: assembly-teams-example
-          labels:
-            severity: warning
-            team: assembly
-            dashboard: k8s-resource-overview
-          annotations:
-            description: "Node {{ $labels.node }} has condition Ready!=true for more than 5 minutes."
-            summary: "Node {{ $labels.node }} is NotReady"
-          data:
-            - refId: A
-              datasourceUid: victoria-metrics
-              queryType: ""
-              relativeTimeRange:
-                from: 600
-                to: 0
-              model:
-                refId: A
-                datasource:
-                  type: prometheus
-                  uid: victoria-metrics
-                expr: "kube_node_status_condition{condition=\"Ready\",status=\"true\"}"
-                instant: true
-                intervalMs: 60000
-                maxDataPoints: 43200
-            - refId: B
-              datasourceUid: __expr__
-              queryType: ""
-              relativeTimeRange:
-                from: 600
-                to: 0
-              model:
-                refId: B
-                type: threshold
-                datasource:
-                  type: __expr__
-                  uid: __expr__
-                expression: A
-                conditions:
-                  - evaluator:
-                      type: lt
-                      params: [1]
-                    operator:
-                      type: and
-                    query:
-                      params: [A]
-                    reducer:
-                      type: last
-                      params: []
-                    type: query
-
-        # ASM26-286: Victoria Metrics (vmstorage) PVC >80%
-        # Uses OTel kubeletstats volume metrics (kubelet_volume_stats_* is not scraped for k8s-observability).
-        - uid: k8s-vmstorage-pvc-full
-          title: "Victoria Metrics Storage PVC Almost Full (>80%)"
-          condition: B
-          for: 10m
-          noDataState: OK
-          execErrState: Error
-          notification_settings:
-            receiver: assembly-teams-example
-          labels:
-            severity: warning
-            team: assembly
-            component: victoria-metrics
-            dashboard: k8s-resource-overview
-          annotations:
-            description: "Metrics volume {{ index $labels \"k8s.persistentvolumeclaim.name\" }} on pod {{ index $labels \"k8s.pod.name\" }} is above 80% capacity (vmstorage)."
-            summary: "Victoria Metrics PVC {{ index $labels \"k8s.persistentvolumeclaim.name\" }} is almost full"
-          data:
-            - refId: A
-              datasourceUid: victoria-metrics
-              queryType: ""
-              relativeTimeRange:
-                from: 600
-                to: 0
-              model:
-                refId: A
-                datasource:
-                  type: prometheus
-                  uid: victoria-metrics
-                expr: "(1 - {\"k8s.volume.available\",cluster=\"k8s-observability\",k8s.namespace.name=\"observability\",k8s.persistentvolumeclaim.name=~\"vmstorage-volume-.*\"} / {\"k8s.volume.capacity\",cluster=\"k8s-observability\",k8s.namespace.name=\"observability\",k8s.persistentvolumeclaim.name=~\"vmstorage-volume-.*\"}) * 100"
-                instant: true
-                intervalMs: 60000
-                maxDataPoints: 43200
-            - refId: B
-              datasourceUid: __expr__
-              queryType: ""
-              relativeTimeRange:
-                from: 600
-                to: 0
-              model:
-                refId: B
-                type: threshold
-                datasource:
-                  type: __expr__
-                  uid: __expr__
-                expression: A
-                conditions:
-                  - evaluator:
-                      type: gt
-                      params: [80]
-                    operator:
-                      type: and
-                    query:
-                      params: [A]
-                    reducer:
-                      type: last
-                      params: []
-                    type: query
-
-        # ASM26-286: Victoria Logs (vlstorage) PVC >80%
-        # Uses OTel kubeletstats volume metrics (kubelet_volume_stats_* is not scraped for k8s-observability).
-        - uid: k8s-vlstorage-pvc-full
-          title: "Victoria Logs Storage PVC Almost Full (>80%)"
-          condition: B
-          for: 10m
-          noDataState: OK
-          execErrState: Error
-          notification_settings:
-            receiver: assembly-teams-example
-          labels:
-            severity: warning
-            team: assembly
-            component: victoria-logs
-            dashboard: k8s-resource-overview
-          annotations:
-            description: "Logging volume {{ index $labels \"k8s.persistentvolumeclaim.name\" }} on pod {{ index $labels \"k8s.pod.name\" }} is above 80% capacity (vlstorage)."
-            summary: "Victoria Logs PVC {{ index $labels \"k8s.persistentvolumeclaim.name\" }} is almost full"
-          data:
-            - refId: A
-              datasourceUid: victoria-metrics
-              queryType: ""
-              relativeTimeRange:
-                from: 600
-                to: 0
-              model:
-                refId: A
-                datasource:
-                  type: prometheus
-                  uid: victoria-metrics
-                expr: "(1 - {\"k8s.volume.available\",cluster=\"k8s-observability\",k8s.namespace.name=\"observability\",k8s.persistentvolumeclaim.name=~\"vlstorage-volume-.*\"} / {\"k8s.volume.capacity\",cluster=\"k8s-observability\",k8s.namespace.name=\"observability\",k8s.persistentvolumeclaim.name=~\"vlstorage-volume-.*\"}) * 100"
-                instant: true
-                intervalMs: 60000
-                maxDataPoints: 43200
-            - refId: B
-              datasourceUid: __expr__
-              queryType: ""
-              relativeTimeRange:
-                from: 600
-                to: 0
-              model:
-                refId: B
-                type: threshold
-                datasource:
-                  type: __expr__
-                  uid: __expr__
-                expression: A
-                conditions:
-                  - evaluator:
-                      type: gt
-                      params: [80]
-                    operator:
-                      type: and
-                    query:
-                      params: [A]
-                    reducer:
-                      type: last
-                      params: []
-                    type: query
-
-        # Noise control for Assembly Teams: exclude platform namespaces that routinely
-        # exceed 0.5 cores (kube-system CNI/kubelet agents, observability stack itself).
-        # Prefer exclusion over raising the threshold so mission namespaces stay sensitive.
-        # Excluded: kube-system, kube-public, kube-node-lease, observability.
-        # New UID (v2) + deleteRules above: Grafana 12 was not updating the old UID from file.
-        - uid: k8s-ns-cpu-spike-v2
-          title: "Namespace CPU Spike (>0.5 cores, excl. system)"
-          condition: B
-          for: 5m
-          noDataState: OK
-          execErrState: Error
-          notification_settings:
-            receiver: assembly-teams-example
-          labels:
-            severity: warning
-            team: assembly
-            dashboard: k8s-resource-overview
-          annotations:
-            description: "Namespace {{ $labels.namespace }} is using more than 0.5 CPU cores (system/observability namespaces excluded)."
-            summary: "CPU spike in namespace {{ $labels.namespace }}"
-          data:
-            - refId: A
-              datasourceUid: victoria-metrics
-              queryType: ""
-              relativeTimeRange:
-                from: 600
-                to: 0
-              model:
-                refId: A
-                datasource:
-                  type: prometheus
-                  uid: victoria-metrics
-                expr: "sum(irate(container_cpu_usage_seconds_total{container!=\"\",container!=\"POD\",namespace!~\"kube-system|kube-public|kube-node-lease|observability\"}[2m])) by (namespace)"
-                instant: true
-                intervalMs: 60000
-                maxDataPoints: 43200
-            - refId: B
-              datasourceUid: __expr__
-              queryType: ""
-              relativeTimeRange:
-                from: 600
-                to: 0
-              model:
-                refId: B
-                type: threshold
-                datasource:
-                  type: __expr__
-                  uid: __expr__
-                expression: A
-                conditions:
-                  - evaluator:
-                      type: gt
-                      params: [0.5]
-                    operator:
-                      type: and
-                    query:
-                      params: [A]
-                    reducer:
-                      type: last
-                      params: []
-                    type: query
+- orgId: 1
+  name: observability-stack
+  folder: Observability Stack
+  interval: 1m
+  rules:
+  - uid: obs-victoria-metrics-up
+    title: VictoriaMetrics ingestion down
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: victoria-metrics
+      model:
+        datasource:
+          type: prometheus
+          uid: victoria-metrics
+        editorMode: code
+        expr: count(up{job=~"blackbox-https|blackbox-otlp"}) or vector(0)
+        instant: true
+        refId: A
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 1
+            type: lt
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        refId: C
+        type: threshold
+      relativeTimeRange:
+        from: 900
+        to: 0
+    noDataState: Alerting
+    execErrState: Error
+    for: 2m
+    annotations:
+      summary: VictoriaMetrics ingestion appears down
+      description: No blackbox scrape targets are present in VictoriaMetrics (vmselect). Metrics ingestion or the query path
+        is interrupted.
+    labels:
+      severity: critical
+    isPaused: false
+    notification_settings:
+      receiver: assembly-teams-example
+  - uid: obs-otel-deploy-up
+    title: OTel gateway (otel-deploy) down
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: victoria-metrics
+      model:
+        datasource:
+          type: prometheus
+          uid: victoria-metrics
+        editorMode: code
+        expr: probe_success{job="blackbox-otlp"}
+        instant: true
+        refId: A
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 1
+            type: lt
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        refId: C
+        type: threshold
+      relativeTimeRange:
+        from: 900
+        to: 0
+    noDataState: Alerting
+    execErrState: Error
+    for: 2m
+    annotations:
+      summary: OTel gateway is down
+      description: Blackbox OTLP probe for {{ $labels.instance }} failed (or probe series missing). OTLP ingestion from edge
+        clusters may be interrupted.
+    labels:
+      severity: critical
+    isPaused: false
+    notification_settings:
+      receiver: assembly-teams-example
+  - uid: obs-pod-crashlooping
+    title: Pod CrashLoopBackOff (observability ns)
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: victoria-metrics
+      model:
+        datasource:
+          type: prometheus
+          uid: victoria-metrics
+        editorMode: code
+        expr: increase({"k8s.container.restarts", k8s.namespace.name="observability"}[10m])
+        instant: true
+        refId: A
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 3
+            type: gt
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        refId: C
+        type: threshold
+      relativeTimeRange:
+        from: 900
+        to: 0
+    noDataState: OK
+    execErrState: OK
+    for: 1m
+    annotations:
+      summary: Pod {{ $labels.k8s.pod.name }} in CrashLoopBackOff (observability)
+      description: Pod {{ $labels.k8s.pod.name }} container {{ $labels.k8s.container.name }} has restarted more than 3 times in the last 10
+        minutes.
+    labels:
+      severity: warning
+    isPaused: false
+    notification_settings:
+      receiver: assembly-teams-example
+  - uid: obs-pvc-almost-full
+    title: PVC almost full (observability ns)
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: victoria-metrics
+      model:
+        datasource:
+          type: prometheus
+          uid: victoria-metrics
+        editorMode: code
+        expr: "100 * ({\"k8s.volume.capacity\", \"k8s.namespace.name\"=\"observability\", \"k8s.volume.type\"=\"persistentVolumeClaim\"}\n\
+          \  - {\"k8s.volume.available\", \"k8s.namespace.name\"=\"observability\", \"k8s.volume.type\"=\"persistentVolumeClaim\"\
+          })\n  / {\"k8s.volume.capacity\", \"k8s.namespace.name\"=\"observability\", \"k8s.volume.type\"=\"persistentVolumeClaim\"\
+          } > 85\n"
+        instant: true
+        refId: A
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        refId: C
+        type: threshold
+      relativeTimeRange:
+        from: 900
+        to: 0
+    noDataState: OK
+    execErrState: OK
+    for: 10m
+    annotations:
+      summary: PVC {{ index $labels "k8s.persistentvolumeclaim.name" }} is >85% full
+      description: 'Volume {{ index $labels "k8s.persistentvolumeclaim.name" }} in namespace {{ index $labels "k8s.namespace.name" }} is running out of space. Used: {{
+        $value | printf "%.1f" }}%.'
+    labels:
+      severity: warning
+    isPaused: false
+    notification_settings:
+      receiver: assembly-teams-example
+- orgId: 1
+  name: edge-health
+  folder: Observability Stack
+  interval: 1m
+  rules:
+  - uid: edge-endpoint-down
+    title: Public endpoint down
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: victoria-metrics
+      model:
+        datasource:
+          type: prometheus
+          uid: victoria-metrics
+        editorMode: code
+        expr: probe_success{job="blackbox-https"}
+        instant: true
+        refId: A
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 1
+            type: lt
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        refId: C
+        type: threshold
+      relativeTimeRange:
+        from: 900
+        to: 0
+    noDataState: OK
+    execErrState: OK
+    for: 2m
+    annotations:
+      summary: Public endpoint {{ $labels.instance }} is DOWN
+      description: Blackbox probe failed for {{ $labels.instance }}. Check Gateway/HTTPRoute and backend pod.
+    labels:
+      severity: critical
+    isPaused: false
+    notification_settings:
+      receiver: assembly-teams-example
+  - uid: edge-cert-expiry-warning
+    title: TLS certificate expiring soon (< 21 days)
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: victoria-metrics
+      model:
+        datasource:
+          type: prometheus
+          uid: victoria-metrics
+        editorMode: code
+        expr: (probe_ssl_earliest_cert_expiry{job="blackbox-https"} - time()) / 86400
+        instant: true
+        refId: A
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 21
+            type: lt
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        refId: C
+        type: threshold
+      relativeTimeRange:
+        from: 900
+        to: 0
+    noDataState: OK
+    execErrState: OK
+    for: 1h
+    annotations:
+      summary: TLS cert for {{ $labels.instance }} expires in < 21 days
+      description: Certificate for {{ $labels.instance }} will expire soon. Check cert-manager and Gateway listener.
+    labels:
+      severity: warning
+    isPaused: false
+    notification_settings:
+      receiver: assembly-teams-example
+  - uid: edge-cert-expiry-critical
+    title: TLS certificate expiring soon (< 7 days)
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: victoria-metrics
+      model:
+        datasource:
+          type: prometheus
+          uid: victoria-metrics
+        editorMode: code
+        expr: (probe_ssl_earliest_cert_expiry{job="blackbox-https"} - time()) / 86400
+        instant: true
+        refId: A
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 7
+            type: lt
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        refId: C
+        type: threshold
+      relativeTimeRange:
+        from: 900
+        to: 0
+    noDataState: OK
+    execErrState: OK
+    for: 30m
+    annotations:
+      summary: "TLS cert for {{ $labels.instance }} expires in < 7 days \u2014 URGENT"
+      description: Certificate for {{ $labels.instance }} is about to expire. Immediate action required.
+    labels:
+      severity: critical
+    isPaused: false
+    notification_settings:
+      receiver: assembly-teams-example
+- orgId: 2
+  name: k8s-resource-alerts
+  folder: Kubernetes
+  interval: 1m
+  rules:
+  - uid: k8s-pod-crashloop
+    title: Pod CrashLoopBackOff (>3 restarts/15min)
+    condition: B
+    for: 2m
+    noDataState: OK
+    execErrState: OK
+    isPaused: false
+    notification_settings:
+      receiver: assembly-teams-example
+    labels:
+      severity: critical
+      team: assembly
+      dashboard: k8s-resource-overview
+    annotations:
+      description: Pod {{ $labels.k8s.namespace.name }}/{{ $labels.k8s.pod.name }} restarted more than 3 times in last 15 min.
+      summary: 'CrashLoop: {{ $labels.k8s.namespace.name }}/{{ $labels.k8s.pod.name }}'
+    data:
+    - refId: A
+      datasourceUid: victoria-metrics
+      queryType: ''
+      relativeTimeRange:
+        from: 900
+        to: 0
+      model:
+        refId: A
+        datasource:
+          type: prometheus
+          uid: victoria-metrics
+        expr: increase({"k8s.container.restarts"}[15m])
+        instant: true
+        intervalMs: 60000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      queryType: ''
+      relativeTimeRange:
+        from: 900
+        to: 0
+      model:
+        refId: B
+        type: threshold
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 3
+          operator:
+            type: and
+          query:
+            params:
+            - A
+          reducer:
+            type: last
+            params: []
+          type: query
+  - uid: k8s-pvc-full
+    title: PVC Storage Almost Full (>80%)
+    condition: B
+    for: 10m
+    noDataState: OK
+    execErrState: OK
+    notification_settings:
+      receiver: assembly-teams-example
+    labels:
+      severity: warning
+      team: assembly
+      dashboard: k8s-resource-overview
+    annotations:
+      description: PVC {{ index $labels "k8s.persistentvolumeclaim.name" }} in {{ index $labels "k8s.namespace.name" }} (cluster {{ $labels.cluster }}) is above 80% capacity. Used {{ $value | printf "%.1f" }}%.
+      summary: PVC {{ index $labels "k8s.persistentvolumeclaim.name" }} is almost full ({{ $labels.cluster }})
+    data:
+    - refId: A
+      datasourceUid: victoria-metrics
+      queryType: ''
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        datasource:
+          type: prometheus
+          uid: victoria-metrics
+        expr: max by (cluster, k8s.namespace.name, k8s.persistentvolumeclaim.name) (100 * ({"k8s.volume.capacity", "k8s.volume.type"="persistentVolumeClaim"} - {"k8s.volume.available", "k8s.volume.type"="persistentVolumeClaim"}) / {"k8s.volume.capacity", "k8s.volume.type"="persistentVolumeClaim"})
+        instant: true
+        intervalMs: 60000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      queryType: ''
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: B
+        type: threshold
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 80
+          operator:
+            type: and
+          query:
+            params:
+            - A
+          reducer:
+            type: last
+            params: []
+          type: query
+  - uid: k8s-vmstorage-pvc-full-v2
+    title: Victoria Metrics Storage PVC Almost Full (>80%)
+    condition: B
+    for: 10m
+    noDataState: OK
+    execErrState: OK
+    notification_settings:
+      receiver: assembly-teams-example
+    labels:
+      severity: warning
+      team: assembly
+      component: victoria-metrics
+      dashboard: k8s-resource-overview
+    annotations:
+      description: Metrics volume {{ index $labels "k8s.persistentvolumeclaim.name" }} on pod {{ index $labels "k8s.pod.name"
+        }} is above 80% capacity (vmstorage).
+      summary: Victoria Metrics PVC {{ index $labels "k8s.persistentvolumeclaim.name" }} is almost full
+    data:
+    - refId: A
+      datasourceUid: victoria-metrics
+      queryType: ''
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        datasource:
+          type: prometheus
+          uid: victoria-metrics
+        expr: 100 * ({"k8s.volume.capacity",cluster="k8s-observability",k8s.namespace.name="observability",k8s.persistentvolumeclaim.name=~"vmstorage-volume-.*",k8s.container.name="vmstorage",k8s.volume.name="vmstorage-volume",k8s.volume.type="persistentVolumeClaim"}
+          - {"k8s.volume.available",cluster="k8s-observability",k8s.namespace.name="observability",k8s.persistentvolumeclaim.name=~"vmstorage-volume-.*",k8s.container.name="vmstorage",k8s.volume.name="vmstorage-volume",k8s.volume.type="persistentVolumeClaim"})
+          / {"k8s.volume.capacity",cluster="k8s-observability",k8s.namespace.name="observability",k8s.persistentvolumeclaim.name=~"vmstorage-volume-.*",k8s.container.name="vmstorage",k8s.volume.name="vmstorage-volume",k8s.volume.type="persistentVolumeClaim"}
+        instant: true
+        intervalMs: 60000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      queryType: ''
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: B
+        type: threshold
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 80
+          operator:
+            type: and
+          query:
+            params:
+            - A
+          reducer:
+            type: last
+            params: []
+          type: query
+  - uid: k8s-vlstorage-pvc-full-v2
+    title: Victoria Logs Storage PVC Almost Full (>80%)
+    condition: B
+    for: 10m
+    noDataState: OK
+    execErrState: OK
+    notification_settings:
+      receiver: assembly-teams-example
+    labels:
+      severity: warning
+      team: assembly
+      component: victoria-logs
+      dashboard: k8s-resource-overview
+    annotations:
+      description: Logging volume {{ index $labels "k8s.persistentvolumeclaim.name" }} on pod {{ index $labels "k8s.pod.name"
+        }} is above 80% capacity (vlstorage).
+      summary: Victoria Logs PVC {{ index $labels "k8s.persistentvolumeclaim.name" }} is almost full
+    data:
+    - refId: A
+      datasourceUid: victoria-metrics
+      queryType: ''
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        datasource:
+          type: prometheus
+          uid: victoria-metrics
+        expr: 100 * ({"k8s.volume.capacity",cluster="k8s-observability",k8s.namespace.name="observability",k8s.persistentvolumeclaim.name=~"vlstorage-volume-.*",k8s.container.name="vlstorage",k8s.volume.name="vlstorage-volume",k8s.volume.type="persistentVolumeClaim"}
+          - {"k8s.volume.available",cluster="k8s-observability",k8s.namespace.name="observability",k8s.persistentvolumeclaim.name=~"vlstorage-volume-.*",k8s.container.name="vlstorage",k8s.volume.name="vlstorage-volume",k8s.volume.type="persistentVolumeClaim"})
+          / {"k8s.volume.capacity",cluster="k8s-observability",k8s.namespace.name="observability",k8s.persistentvolumeclaim.name=~"vlstorage-volume-.*",k8s.container.name="vlstorage",k8s.volume.name="vlstorage-volume",k8s.volume.type="persistentVolumeClaim"}
+        instant: true
+        intervalMs: 60000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      queryType: ''
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: B
+        type: threshold
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 80
+          operator:
+            type: and
+          query:
+            params:
+            - A
+          reducer:
+            type: last
+            params: []
+          type: query
+  - uid: k8s-node-cpu-otel
+    title: Node CPU Usage High (>80%)
+    condition: B
+    for: 5m
+    noDataState: OK
+    execErrState: OK
+    notification_settings:
+      receiver: assembly-teams-example
+    labels:
+      severity: warning
+      team: assembly
+    annotations:
+      summary: 'High CPU on node {{ index $labels "k8s.node.name" }} (cluster: {{ $labels.cluster }})'
+      description: Node {{ index $labels "k8s.node.name" }} in cluster {{ $labels.cluster }} has CPU usage above 80%. Check
+        running pods on the node.
+    data:
+    - refId: A
+      datasourceUid: victoria-metrics
+      queryType: ''
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        datasource:
+          type: prometheus
+          uid: victoria-metrics
+        expr: sum by (cluster, "k8s.node.name") ({"k8s.node.cpu.usage"}) / sum by (cluster, "k8s.node.name") ({"system.cpu.logical.count"})
+          * 100
+        instant: true
+        intervalMs: 60000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      queryType: ''
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: B
+        type: threshold
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 80
+          operator:
+            type: and
+          query:
+            params:
+            - A
+          reducer:
+            type: last
+            params: []
+          type: query
+  - uid: k8s-node-memory-otel
+    title: Node Memory Usage High (>80%)
+    condition: B
+    for: 5m
+    noDataState: OK
+    execErrState: OK
+    notification_settings:
+      receiver: assembly-teams-example
+    labels:
+      severity: warning
+      team: assembly
+    annotations:
+      summary: 'High memory on node {{ index $labels "k8s.node.name" }} (cluster: {{ $labels.cluster }})'
+      description: Node {{ index $labels "k8s.node.name" }} in cluster {{ $labels.cluster }} has memory usage above 80%.
+    data:
+    - refId: A
+      datasourceUid: victoria-metrics
+      queryType: ''
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: A
+        datasource:
+          type: prometheus
+          uid: victoria-metrics
+        expr: sum by (cluster, "k8s.node.name") ({"k8s.node.memory.usage"}) / (sum by (cluster, "k8s.node.name") ({"k8s.node.memory.usage"})
+          + sum by (cluster, "k8s.node.name") ({"k8s.node.memory.available"})) * 100
+        instant: true
+        intervalMs: 60000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      queryType: ''
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: B
+        type: threshold
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 80
+          operator:
+            type: and
+          query:
+            params:
+            - A
+          reducer:
+            type: last
+            params: []
+          type: query
+  - uid: k8s-node-condition-not-ready
+    title: Kubernetes Node NotReady (OTel)
+    condition: B
+    for: 1m
+    noDataState: OK
+    execErrState: OK
+    notification_settings:
+      receiver: assembly-teams-example
+    labels:
+      severity: critical
+      team: assembly
+    annotations:
+      summary: 'Node {{ index $labels "k8s.node.name" }} is NotReady (cluster: {{ $labels.cluster }})'
+      description: Node {{ index $labels "k8s.node.name" }} in cluster {{ $labels.cluster }} has condition Ready=false for
+        more than 1 minute.
+    data:
+    - refId: A
+      datasourceUid: victoria-metrics
+      queryType: ''
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        refId: A
+        datasource:
+          type: prometheus
+          uid: victoria-metrics
+        expr: '{"k8s.node.condition_ready"}'
+        instant: true
+        intervalMs: 60000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      queryType: ''
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        refId: B
+        type: threshold
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - A
+          reducer:
+            type: last
+            params: []
+          type: query
+  - uid: k8s-node-pressure
+    title: Kubernetes Node Pressure Condition
+    condition: B
+    for: 1m
+    noDataState: OK
+    execErrState: OK
+    notification_settings:
+      receiver: assembly-teams-example
+    labels:
+      severity: critical
+      team: assembly
+    annotations:
+      summary: 'Node {{ index $labels "k8s.node.name" }} has a pressure condition (cluster: {{ $labels.cluster }})'
+      description: Node {{ index $labels "k8s.node.name" }} in cluster {{ $labels.cluster }} has one or more pressure conditions
+        active (MemoryPressure, DiskPressure, PidPressure, or NetworkPressure).
+    data:
+    - refId: A
+      datasourceUid: victoria-metrics
+      queryType: ''
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        refId: A
+        datasource:
+          type: prometheus
+          uid: victoria-metrics
+        expr: max by (cluster, "k8s.node.name") ({"k8s.node.condition_memory_pressure"} or {"k8s.node.condition_disk_pressure"}
+          or {"k8s.node.condition_pid_pressure"} or {"k8s.node.condition_network_unavailable"})
+        instant: true
+        intervalMs: 60000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      queryType: ''
+      relativeTimeRange:
+        from: 300
+        to: 0
+      model:
+        refId: B
+        type: threshold
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - A
+          reducer:
+            type: last
+            params: []
+          type: query
+  - uid: blackbox-probe-success
+    title: HTTPRoute Probe Failed
+    condition: B
+    for: 5m
+    noDataState: OK
+    execErrState: OK
+    notification_settings:
+      receiver: assembly-teams-example
+    labels:
+      severity: warning
+      team: assembly
+    annotations:
+      summary: 'HTTPRoute probe failing on {{ $labels.instance }} (cluster: {{ $labels.cluster }})'
+      description: Blackbox probe for {{ $labels.instance }} has been failing for >5 minutes.
+    data:
+    - refId: A
+      datasourceUid: victoria-metrics
+      queryType: ''
+      relativeTimeRange:
+        from: 900
+        to: 0
+      model:
+        refId: A
+        datasource:
+          type: prometheus
+          uid: victoria-metrics
+        expr: probe_success{cluster=~".+"}
+        instant: true
+        intervalMs: 60000
+        maxDataPoints: 43200
+    - refId: B
+      datasourceUid: __expr__
+      queryType: ''
+      relativeTimeRange:
+        from: 900
+        to: 0
+      model:
+        refId: B
+        type: threshold
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - A
+          reducer:
+            type: last
+            params: []
+          type: query

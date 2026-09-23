@@ -37,7 +37,7 @@ OTHER_REPLACEMENTS = [
     # Personal / org identity
     (re.compile(r"\s*\|\|\s*login\s*==\s*'dcaffese'", re.I), ""),
     (re.compile(r"\s*\|\|\s*login\s*==\s*\"dcaffese\"", re.I), ""),
-    (re.compile(r"\bdcaffese\b", re.I), "YOUR_GITHUB_USER"),
+    (re.compile(r"\bdcaffese(?!-cypher)\b", re.I), "YOUR_GITHUB_USER"),
     (re.compile(r"@eodcgmbh/", re.I), "@YOUR_GITHUB_ORG/"),
     (re.compile(r"\beodcgmbh\b", re.I), "YOUR_GITHUB_ORG"),
     (re.compile(r"customer=eodc\b", re.I), "customer=YOUR_ORG"),
@@ -77,6 +77,18 @@ OTHER_REPLACEMENTS = [
     (re.compile(r"\| `eodc`"), "| `YOUR_ORG`"),
     (re.compile(r"glft-[A-Za-z0-9]+"), "glft-REDACTED"),
     (re.compile(r"Mercadolibre Viena"), "your-local-workspace"),
+    # Kubernetes label keys / OTel attribute names
+    (re.compile(r"eodc\.eu/customer"), "yourdomain.tld/customer"),
+    (re.compile(r"k8s_pod_label_eodc_eu_customer"), "k8s_pod_label_yourdomain_tld_customer"),
+    (re.compile(r"\beodc_e2e_"), "org_e2e_"),
+    (re.compile(r'"uid": "eodc-'), '"uid": "org-'),
+    (re.compile(r"jupyterhub-eodc"), "jupyterhub-org"),
+    # Personal names in ops notes
+    (re.compile(r"Access / Stefan"), "Access / platform-admin"),
+    (re.compile(r"\bStefan\b"), "platform-admin"),
+    # Internal paths that should not appear publicly
+    (re.compile(r"\.local/teams-webhooks\.md"), "your secret manager / Teams webhook notes"),
+    (re.compile(r"move-to-k8s-inf/"), "gitops/"),
 ]
 
 
@@ -111,6 +123,12 @@ def main() -> int:
     for path in target.rglob("*"):
         if not path.is_file() or not should_process(path):
             continue
+        # Never touch git metadata
+        try:
+            path.relative_to(ROOT / ".git")
+            continue
+        except ValueError:
+            pass
         try:
             original = path.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):

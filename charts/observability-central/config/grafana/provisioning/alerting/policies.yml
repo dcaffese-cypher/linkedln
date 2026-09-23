@@ -23,3 +23,32 @@ policies:
       - grafana_folder
       - alertname
     routes: []
+
+  # Cloud Mission org (5) — default and network-switch routes go to Cloud Mission Teams.
+  - orgId: 5
+    receiver: cloud-mission-teams
+    group_by:
+      - grafana_folder
+      - alertname
+    routes:
+      - receiver: cloud-mission-teams
+        group_by: [alertname, instance]
+        matchers:
+          - 'grafana_folder="Network Switches"'
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 4h
+      - receiver: cloud-mission-teams
+        group_by: [alertname, instance]
+        matchers:
+          - 'team="cloud-mission"'
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 4h
+      - receiver: cloud-mission-teams
+        group_by: [alertname, instance]
+        matchers:
+          - 'team="network"'
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 4h

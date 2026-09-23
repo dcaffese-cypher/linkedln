@@ -24,7 +24,7 @@
     "access",
     "hda",
     "host",
-    "nginx"
+    "apisix"
   ],
   "templating": {
     "list": []
@@ -34,7 +34,7 @@
     "to": "now"
   },
   "timezone": "browser",
-  "title": "HDA Host & Nginx",
+  "title": "HDA Host & APISIX",
   "uid": "access-hda-host-nginx",
   "version": 1,
   "refresh": "30s",
@@ -301,7 +301,7 @@
     },
     {
       "id": 5,
-      "title": "Nginx req/s",
+      "title": "APISIX req/s",
       "type": "stat",
       "gridPos": {
         "h": 4,
@@ -320,7 +320,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "rate({__name__=\"nginx.requests\", team=\"access\"}[5m])",
+          "expr": "sum(rate({__name__=~\"apisix_http_status|apisix\\\\.http\\\\.status|apisix\\\\.request\\\\.counter\", team=\"access\"}[5m]))",
           "legendFormat": "__auto",
           "refId": "A",
           "instant": true,
@@ -350,7 +350,7 @@
     },
     {
       "id": 6,
-      "title": "Nginx active",
+      "title": "APISIX bandwidth in",
       "type": "stat",
       "gridPos": {
         "h": 4,
@@ -369,7 +369,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "{__name__=\"nginx.connections_current\", team=\"access\", state=\"active\"}",
+          "expr": "sum(rate({__name__=~\"apisix_bandwidth|apisix\\\\.bandwidth\", team=\"access\", type=\"ingress\"}[5m]))",
           "legendFormat": "__auto",
           "refId": "A",
           "instant": true,
@@ -378,7 +378,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "Bps"
         },
         "overrides": []
       },
@@ -632,7 +632,7 @@
     },
     {
       "id": 30,
-      "title": "Nginx",
+      "title": "APISIX",
       "type": "row",
       "gridPos": {
         "h": 1,
@@ -645,7 +645,7 @@
     },
     {
       "id": 31,
-      "title": "Nginx requests / s",
+      "title": "APISIX requests / s",
       "type": "timeseries",
       "gridPos": {
         "h": 8,
@@ -664,7 +664,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "rate({__name__=\"nginx.requests\", team=\"access\"}[5m])",
+          "expr": "sum(rate({__name__=~\"apisix_http_status|apisix\\\\.http\\\\.status|apisix\\\\.request\\\\.counter\", team=\"access\"}[5m]))",
           "legendFormat": "requests",
           "refId": "A",
           "range": true
@@ -680,7 +680,7 @@
     },
     {
       "id": 32,
-      "title": "Nginx connections",
+      "title": "APISIX bandwidth",
       "type": "timeseries",
       "gridPos": {
         "h": 8,
@@ -699,8 +699,8 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "{__name__=\"nginx.connections_current\", team=\"access\"}",
-          "legendFormat": "{{state}}",
+          "expr": "sum(rate({__name__=~\"apisix_bandwidth|apisix\\\\.bandwidth\", team=\"access\", type=\"ingress\"}[5m]))",
+          "legendFormat": "ingress",
           "refId": "A",
           "range": true
         },
@@ -710,8 +710,8 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "rate({__name__=\"nginx.connections_accepted\", team=\"access\"}[5m])",
-          "legendFormat": "accepted/s",
+          "expr": "sum(rate({__name__=~\"apisix_bandwidth|apisix\\\\.bandwidth\", team=\"access\", type=\"egress\"}[5m]))",
+          "legendFormat": "egress",
           "refId": "B",
           "range": true
         }
@@ -876,5 +876,5 @@
       }
     }
   ],
-  "description": "HDA host CPU/mem/disk/net + nginx connections/requests from OTel (team=access, service.name=hda). Prefer this for host/nginx ops. STAC/Service e2e dashboards remain blocked until app_e2e_* metrics land."
+  "description": "HDA host CPU/mem/disk/net + nginx connections/requests from OTel (team=access, service.name=hda). Prefer this for host/nginx ops. STAC/Service e2e dashboards remain blocked until org_e2e_* metrics land."
 }

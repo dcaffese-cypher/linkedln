@@ -43,7 +43,8 @@ spec:
                     -storageDataPath=/source \
                     -snapshot.createURL=http://{{ .Values.vmBackup.vmServiceName }}:8428/snapshot/create \
                     -customS3Endpoint={{ .Values.vmBackup.s3.endpoint }} \
-                    -dst=s3://{{ .Values.vmBackup.s3.bucket }}/vm-backups/{{ .Values.vmBackup.s3.hourlyPath | default "latest" }}
+                    -dst=s3://{{ .Values.vmBackup.s3.bucket }}/vm-backups/{{ .Values.vmBackup.s3.hourlyPath | default "latest" }}{{- if .Values.vmBackup.s3.insecureSkipVerify }} \
+                    -s3TLSInsecureSkipVerify{{- end }}
               env:
                 - name: AWS_ACCESS_KEY_ID
                   valueFrom:
@@ -87,7 +88,8 @@ spec:
                   ./vmbackup-prod \
                     -origin=s3://{{ .Values.vmBackup.s3.bucket }}/vm-backups/{{ .Values.vmBackup.s3.hourlyPath | default "latest" }} \
                     -customS3Endpoint={{ .Values.vmBackup.s3.endpoint }} \
-                    -dst=s3://{{ .Values.vmBackup.s3.bucket }}/vm-backups/$TIMESTAMP
+                    -dst=s3://{{ .Values.vmBackup.s3.bucket }}/vm-backups/$TIMESTAMP{{- if .Values.vmBackup.s3.insecureSkipVerify }} \
+                    -s3TLSInsecureSkipVerify{{- end }}
               env:
                 - name: AWS_ACCESS_KEY_ID
                   valueFrom:

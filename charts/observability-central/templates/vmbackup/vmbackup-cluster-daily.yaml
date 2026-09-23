@@ -35,8 +35,9 @@ spec:
                   TIMESTAMP=$(date +%Y-%m-%d)
                   ./vmbackup-prod \
                     -origin=s3://{{ $s3bucket }}/vm-cluster-metrics/vm-cluster-storage-{{ $i }}/latest \
-                    -customS3Endpoint={{ $s3endpoint }}  \
-                    -dst=s3://{{ $s3bucket }}/vm-cluster-metrics/vm-cluster-storage-{{ $i }}/$TIMESTAMP
+                    -customS3Endpoint={{ $s3endpoint }} \
+                    -dst=s3://{{ $s3bucket }}/vm-cluster-metrics/vm-cluster-storage-{{ $i }}/$TIMESTAMP{{- if $.Values.vmBackupCluster.s3.insecureSkipVerify }} \
+                    -s3TLSInsecureSkipVerify{{- end }}
               env:
                 - name: AWS_ACCESS_KEY_ID
                   valueFrom:

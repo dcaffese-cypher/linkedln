@@ -1,11 +1,27 @@
+# Contact point: cloud-mission-teams (webhook → Power Automate → MS Teams Cloud Mission channel)
+# Created: 2026-09-02 via Grafana API
+# Notification policy also routes grafana_folder="Network Switches" → cloud-mission-teams
+#
+# Contact point UID: ffx17m10i9wqof (type: webhook, org 1)
+# Datasource: victoria-metrics (Assembly VictoriaMetrics)
+# Folder: Network Switches (uid: network-switches)
+#
+# Metric notes:
+#   - Rules 1–6 use IF-MIB metrics (ifOperStatus, ifInErrors, etc.) available via cumulus-snmp-interfaces job
+#   - Rules 7–10 (FAN/PSU/Temp) are PAUSED: require Cumulus platform SNMP MIBs on switches
+#   - Rule 2 (Bond) is PAUSED: confirm peerlink/bond interface names in VictoriaMetrics first
+#   - Rule 6 (Switch down): fires when OTel relay stops forwarding; uses service_name label from OTel
+
 apiVersion: 1
 groups:
-  - orgId: 1
+  - orgId: 5
     name: network-switches-simple
-    folder: Observability Stack
+    folder: Network Switches
     interval: 1m
     rules:
       # 1) Interfaces went down within 5 minutes
+      #    Original: nvswitch_interface_oper_state == 2 or 8
+      #    Mapped to: ifOperStatus == 2 (IF-MIB: 1=up, 2=down)
       - uid: nwifdown5m
         title: Interfaces went down within 5 minutes
         condition: C
@@ -14,23 +30,19 @@ groups:
             relativeTimeRange:
               from: 900
               to: 0
-            datasourceUid: prometheus
+            datasourceUid: victoria-metrics
             model:
-              adhocFilters: []
               datasource:
                 type: prometheus
-                uid: prometheus
+                uid: victoria-metrics
               editorMode: code
-              exemplar: false
               expr: |
-                (nvswitch_interface_oper_state == 2
-                  or nvswitch_interface_oper_state == 8)
-                and on(instance, interface)
-                  (changes(nvswitch_interface_oper_state[5m]) > 0)
+                ifOperStatus{job="cumulus-snmp-interfaces"} == 2
+                  and on(instance, ifIndex)
+                  (changes(ifOperStatus{job="cumulus-snmp-interfaces"}[5m]) > 0)
               instant: false
-              interval: ""
               intervalMs: 60000
-              legendFormat: '{{instance}} {{interface}}'
+              legendFormat: '{{instance}} {{ifName}}'
               maxDataPoints: 43200
               range: true
               refId: B
@@ -84,17 +96,22 @@ groups:
               maxDataPoints: 43200
               refId: C
               type: threshold
-        noDataState: OK
+        noDataState: NoData
         execErrState: Error
         for: 1m
-        annotations: {}
+        annotations:
+          summary: 'Interface down on {{ index $labels "ifName" }} ({{ index $labels "instance" }})'
+          description: '{{ with $values.A }}{{ index .Labels "ifName" }} {{ index .Labels "instance" }} = {{ .Value }}{{ end }}'
         labels:
           severity: critical
+          team: network
         isPaused: false
         notification_settings:
-          receiver: assembly-teams-example
+          receiver: cloud-mission-teams
 
       # 2) Bond went down
+      #    PAUSED: confirm bond/peerlink interface names in VictoriaMetrics
+      #    Original: nvswitch_interface_info{operstate="down", ifalias=~"bond.*"} == 1
       - uid: nwbonddown
         title: Bond went down
         condition: C
@@ -103,23 +120,17 @@ groups:
             relativeTimeRange:
               from: 900
               to: 0
-            datasourceUid: prometheus
+            datasourceUid: victoria-metrics
             model:
-              adhocFilters: []
               datasource:
                 type: prometheus
-                uid: prometheus
+                uid: victoria-metrics
               editorMode: code
-              exemplar: false
               expr: |
-                nvswitch_interface_info{
-                  operstate="down",
-                  ifalias=~"bond.*"
-                } == 1
+                ifOperStatus{job="cumulus-snmp-interfaces", ifName=~"bond.*|peerlink.*"} == 2
               instant: false
-              interval: ""
               intervalMs: 60000
-              legendFormat: '{{instance}} {{interface}}'
+              legendFormat: '{{instance}} {{ifName}}'
               maxDataPoints: 43200
               range: true
               refId: B
@@ -173,17 +184,21 @@ groups:
               maxDataPoints: 43200
               refId: C
               type: threshold
-        noDataState: OK
+        noDataState: NoData
         execErrState: Error
         for: 1m
-        annotations: {}
+        annotations:
+          note: Paused — confirm bond/peerlink interface names in VictoriaMetrics before enabling.
         labels:
           severity: critical
-        isPaused: false
+          team: network
+        isPaused: true
         notification_settings:
-          receiver: assembly-teams-example
+          receiver: cloud-mission-teams
 
       # 3) Flaps
+      #    Original: nvswitch_interface_oper_state == 2 and changes(...) > 2
+      #    Mapped to: changes(ifOperStatus[5m]) > 2
       - uid: nwflaps
         title: Flaps
         condition: C
@@ -192,22 +207,17 @@ groups:
             relativeTimeRange:
               from: 900
               to: 0
-            datasourceUid: prometheus
+            datasourceUid: victoria-metrics
             model:
-              adhocFilters: []
               datasource:
                 type: prometheus
-                uid: prometheus
+                uid: victoria-metrics
               editorMode: code
-              exemplar: false
               expr: |
-                nvswitch_interface_oper_state == 2
-                and on(instance, interface)
-                  (changes(nvswitch_interface_oper_state[5m]) > 2)
+                changes(ifOperStatus{job="cumulus-snmp-interfaces"}[5m]) > 2
               instant: false
-              interval: ""
               intervalMs: 60000
-              legendFormat: '{{instance}} {{interface}}'
+              legendFormat: '{{instance}} {{ifName}}'
               maxDataPoints: 43200
               range: true
               refId: B
@@ -261,49 +271,47 @@ groups:
               maxDataPoints: 43200
               refId: C
               type: threshold
-        noDataState: OK
+        noDataState: NoData
         execErrState: Error
         for: 1m
-        annotations: {}
+        annotations:
+          summary: 'Interface flaps on {{ index $labels "ifName" }} ({{ index $labels "instance" }})'
+          description: '{{ with $values.A }}{{ index .Labels "ifName" }} {{ index .Labels "instance" }} = {{ .Value }}{{ end }}'
         labels:
           severity: warning
+          team: network
         isPaused: false
         notification_settings:
-          receiver: assembly-teams-example
+          receiver: cloud-mission-teams
 
-      # 4) Interfaces with FCS, PHY, CRC_Align Errors
+      # 4) Interface errors (In/Out)
+      #    Original: FCS / PHY / CRC errors (nvswitch_interface_dot3_stats_fcs_errors etc.)
+      #    Mapped to: ifInErrors / ifOutErrors (IF-MIB, available in VictoriaMetrics)
       - uid: nwfcsphycrc
-        title: Interfaces with FCS, PHY, CRC_Align Errors
+        title: Interface errors (In/Out)
         condition: C
         data:
           - refId: B
             relativeTimeRange:
               from: 900
               to: 0
-            datasourceUid: prometheus
+            datasourceUid: victoria-metrics
             model:
-              adhocFilters: []
               datasource:
                 type: prometheus
-                uid: prometheus
+                uid: victoria-metrics
               editorMode: code
-              exemplar: false
               expr: |
                 (
-                  increase(nvswitch_interface_dot3_stats_fcs_errors[5m]) > 0
+                  increase(ifInErrors{job="cumulus-snmp-interfaces"}[5m]) > 0
                 )
                 or
                 (
-                  increase(nvswitch_interface_phy_stats_phy_effective_errors[5m]) > 0
-                )
-                or
-                (
-                  increase(nvswitch_interface_ether_stats_crc_align_errors[5m]) > 0
+                  increase(ifOutErrors{job="cumulus-snmp-interfaces"}[5m]) > 0
                 )
               instant: false
-              interval: ""
               intervalMs: 60000
-              legendFormat: '{{instance}} {{interface}}'
+              legendFormat: '{{instance}} {{ifName}}'
               maxDataPoints: 43200
               range: true
               refId: B
@@ -357,45 +365,51 @@ groups:
               maxDataPoints: 43200
               refId: C
               type: threshold
-        noDataState: OK
+        noDataState: NoData
         execErrState: Error
         for: 1m
-        annotations: {}
+        annotations:
+          summary: 'Interface errors on {{ index $labels "ifName" }} ({{ index $labels "instance" }})'
+          description: '{{ with $values.A }}{{ index .Labels "ifName" }} {{ index .Labels "instance" }} = {{ .Value }}{{ end }}'
+          note: >
+            Adapted from local FCS/PHY/CRC rules.
+            nvswitch_interface_dot3_stats_fcs_errors and nvswitch_interface_phy_stats_phy_effective_errors
+            are not available via IF-MIB SNMP. Uses ifInErrors/ifOutErrors instead.
         labels:
           severity: warning
+          team: network
         isPaused: false
         notification_settings:
-          receiver: assembly-teams-example
+          receiver: cloud-mission-teams
 
-      # 5) Proto and carrier down
+      # 5) Interface discards elevated
+      #    Original: proto_down + carrier_down (nvswitch_interface_proto_down_total etc.)
+      #    Mapped to: ifInDiscards / ifOutDiscards (closest IF-MIB equivalent)
       - uid: nwprotocarrier
-        title: Proto and carrier down
+        title: Interface discards elevated
         condition: C
         data:
           - refId: B
             relativeTimeRange:
               from: 900
               to: 0
-            datasourceUid: prometheus
+            datasourceUid: victoria-metrics
             model:
-              adhocFilters: []
               datasource:
                 type: prometheus
-                uid: prometheus
+                uid: victoria-metrics
               editorMode: code
-              exemplar: false
               expr: |
                 (
-                  increase(nvswitch_interface_proto_down_total[5m]) > 0
+                  increase(ifInDiscards{job="cumulus-snmp-interfaces"}[5m]) > 10
                 )
                 or
                 (
-                  increase(nvswitch_interface_carrier_down_changes_total[5m]) > 0
+                  increase(ifOutDiscards{job="cumulus-snmp-interfaces"}[5m]) > 10
                 )
               instant: false
-              interval: ""
               intervalMs: 60000
-              legendFormat: '{{instance}} {{interface}}'
+              legendFormat: '{{instance}} {{ifName}}'
               maxDataPoints: 43200
               range: true
               refId: B
@@ -449,17 +463,26 @@ groups:
               maxDataPoints: 43200
               refId: C
               type: threshold
-        noDataState: OK
+        noDataState: NoData
         execErrState: Error
         for: 1m
-        annotations: {}
+        annotations:
+          summary: 'Interface discards elevated on {{ index $labels "ifName" }} ({{ index $labels "instance" }})'
+          description: '{{ with $values.A }}{{ index .Labels "ifName" }} {{ index .Labels "instance" }} = {{ .Value }}{{ end }}'
+          note: >
+            Adapted from local proto/carrier down rules.
+            nvswitch_interface_proto_down_total and nvswitch_interface_carrier_down_changes_total
+            are not available via IF-MIB SNMP. Uses ifInDiscards/ifOutDiscards instead.
         labels:
           severity: warning
+          team: network
         isPaused: false
         notification_settings:
-          receiver: assembly-teams-example
+          receiver: cloud-mission-teams
 
-      # 6) Switch DOWN (availability)
+      # 6) Switch down (availability)
+      #    Original: up{job=~"scrape_ar37.*"} == 0 (local Prometheus job)
+      #    Mapped to: up{job="cumulus-snmp-interfaces", service_name="..."} == 0 (OTel-forwarded)
       - uid: nwuptime
         title: Switch down
         condition: C
@@ -468,18 +491,15 @@ groups:
             relativeTimeRange:
               from: 900
               to: 0
-            datasourceUid: prometheus
+            datasourceUid: victoria-metrics
             model:
-              adhocFilters: []
               datasource:
                 type: prometheus
-                uid: prometheus
+                uid: victoria-metrics
               editorMode: code
-              exemplar: false
               expr: |
-                up{job=~"scrape_ar37.*"} == 0
+                up{job="cumulus-snmp-interfaces", service_name="cumulus-snmp-interfaces"} == 0
               instant: false
-              interval: ""
               intervalMs: 60000
               legendFormat: '{{instance}}'
               maxDataPoints: 43200
@@ -535,17 +555,25 @@ groups:
               maxDataPoints: 43200
               refId: C
               type: threshold
-        noDataState: OK
+        noDataState: NoData
         execErrState: Error
         for: 1m
-        annotations: {}
+        annotations:
+          summary: 'Switch down {{ index $labels "instance" }}'
+          description: '{{ with $values.A }}{{ index .Labels "instance" }} = {{ .Value }}{{ end }}'
+          note: >
+            Fires when the OTel relay on YOUR_OTEL_MASTER_IP stops forwarding metrics for a switch.
+            Original rule used local Prometheus job scrape_ar37; adapted to OTel-forwarded up metric.
         labels:
           severity: critical
+          team: network
         isPaused: false
         notification_settings:
-          receiver: assembly-teams-example
+          receiver: cloud-mission-teams
 
       # 7) FAN STATUS
+      #    PAUSED: nvswitch_platform_environment_fan_state not available via IF-MIB SNMP
+      #    Requires enabling Cumulus platform MIBs on switches
       - uid: nwfanfail
         title: FAN status not OK
         condition: C
@@ -554,18 +582,15 @@ groups:
             relativeTimeRange:
               from: 900
               to: 0
-            datasourceUid: prometheus
+            datasourceUid: victoria-metrics
             model:
-              adhocFilters: []
               datasource:
                 type: prometheus
-                uid: prometheus
+                uid: victoria-metrics
               editorMode: code
-              exemplar: false
               expr: |
-                nvswitch_platform_environment_fan_state != 1
+                nvswitch_platform_environment_fan_state{job="cumulus-snmp-interfaces"} != 1
               instant: false
-              interval: ""
               intervalMs: 60000
               legendFormat: '{{instance}}'
               maxDataPoints: 43200
@@ -621,17 +646,22 @@ groups:
               maxDataPoints: 43200
               refId: C
               type: threshold
-        noDataState: OK
+        noDataState: NoData
         execErrState: Error
         for: 1m
-        annotations: {}
+        annotations:
+          note: >
+            Paused: nvswitch_platform_environment_fan_state requires Cumulus platform SNMP MIBs
+            to be enabled on the switches. Enable MIBs via switch configuration, then unpause this rule.
         labels:
           severity: warning
-        isPaused: false
+          team: network
+        isPaused: true
         notification_settings:
-          receiver: assembly-teams-example
+          receiver: cloud-mission-teams
 
       # 8) PSU STATUS
+      #    PAUSED: nvswitch_platform_environment_psu_state not available via IF-MIB SNMP
       - uid: nwpsufail
         title: PSU status not OK
         condition: C
@@ -640,18 +670,15 @@ groups:
             relativeTimeRange:
               from: 900
               to: 0
-            datasourceUid: prometheus
+            datasourceUid: victoria-metrics
             model:
-              adhocFilters: []
               datasource:
                 type: prometheus
-                uid: prometheus
+                uid: victoria-metrics
               editorMode: code
-              exemplar: false
               expr: |
-                nvswitch_platform_environment_psu_state != 1
+                nvswitch_platform_environment_psu_state{job="cumulus-snmp-interfaces"} != 1
               instant: false
-              interval: ""
               intervalMs: 60000
               legendFormat: '{{instance}}'
               maxDataPoints: 43200
@@ -707,17 +734,22 @@ groups:
               maxDataPoints: 43200
               refId: C
               type: threshold
-        noDataState: OK
+        noDataState: NoData
         execErrState: Error
         for: 1m
-        annotations: {}
+        annotations:
+          note: >
+            Paused: nvswitch_platform_environment_psu_state requires Cumulus platform SNMP MIBs.
+            Enable MIBs on switches then unpause.
         labels:
           severity: warning
-        isPaused: false
+          team: network
+        isPaused: true
         notification_settings:
-          receiver: assembly-teams-example
+          receiver: cloud-mission-teams
 
       # 9) Temperature warning
+      #    PAUSED: nvswitch_platform_environment_temp_state not available via IF-MIB SNMP
       - uid: nwtempwarn
         title: Temperature warning
         condition: C
@@ -726,18 +758,15 @@ groups:
             relativeTimeRange:
               from: 900
               to: 0
-            datasourceUid: prometheus
+            datasourceUid: victoria-metrics
             model:
-              adhocFilters: []
               datasource:
                 type: prometheus
-                uid: prometheus
+                uid: victoria-metrics
               editorMode: code
-              exemplar: false
               expr: |
-                nvswitch_platform_environment_temp_state != 1
+                nvswitch_platform_environment_temp_state{job="cumulus-snmp-interfaces"} != 1
               instant: false
-              interval: ""
               intervalMs: 60000
               legendFormat: '{{instance}}'
               maxDataPoints: 43200
@@ -793,17 +822,22 @@ groups:
               maxDataPoints: 43200
               refId: C
               type: threshold
-        noDataState: OK
+        noDataState: NoData
         execErrState: Error
         for: 1m
-        annotations: {}
+        annotations:
+          note: >
+            Paused: nvswitch_platform_environment_temp_state requires Cumulus platform SNMP MIBs.
+            Enable MIBs on switches then unpause.
         labels:
           severity: warning
-        isPaused: false
+          team: network
+        isPaused: true
         notification_settings:
-          receiver: assembly-teams-example
-     
+          receiver: cloud-mission-teams
+
       # 10) Temperature critical
+      #     PAUSED: nvswitch_platform_environment_temp_current/crit not available via IF-MIB SNMP
       - uid: nwtempcrit
         title: Temperature critical
         condition: C
@@ -812,19 +846,16 @@ groups:
             relativeTimeRange:
               from: 900
               to: 0
-            datasourceUid: prometheus
+            datasourceUid: victoria-metrics
             model:
-              adhocFilters: []
               datasource:
                 type: prometheus
-                uid: prometheus
+                uid: victoria-metrics
               editorMode: code
-              exemplar: false
               expr: |
-                nvswitch_platform_environment_temp_current
-                  > nvswitch_platform_environment_temp_crit
+                nvswitch_platform_environment_temp_current{job="cumulus-snmp-interfaces"}
+                  > nvswitch_platform_environment_temp_crit{job="cumulus-snmp-interfaces"}
               instant: false
-              interval: ""
               intervalMs: 60000
               legendFormat: '{{instance}}'
               maxDataPoints: 43200
@@ -880,12 +911,16 @@ groups:
               maxDataPoints: 43200
               refId: C
               type: threshold
-        noDataState: OK
+        noDataState: NoData
         execErrState: Error
         for: 1m
-        annotations: {}
+        annotations:
+          note: >
+            Paused: nvswitch_platform_environment_temp_current/crit requires Cumulus platform SNMP MIBs.
+            Enable MIBs on switches then unpause.
         labels:
           severity: critical
-        isPaused: false
+          team: network
+        isPaused: true
         notification_settings:
-          receiver: assembly-teams-example
+          receiver: cloud-mission-teams

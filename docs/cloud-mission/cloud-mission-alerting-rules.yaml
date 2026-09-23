@@ -1,0 +1,1033 @@
+apiVersion: 1
+groups:
+    - orgId: 5
+      name: network-nvswitch-cloud
+      folder: Network Switches
+      interval: 1m
+      rules:
+        - uid: nw-nv-loopback
+          title: Packet discards due to loopback detection
+          condition: B
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: victoria-metrics
+              model:
+                datasource:
+                    type: prometheus
+                    uid: victoria-metrics
+                editorMode: code
+                expr: increase(nvswitch_interface_discards_loopback_filter[5m]) > 0
+                instant: true
+                intervalMs: 60000
+                legendFormat: '{{instance}} {{interface}}'
+                maxDataPoints: 43200
+                refId: A
+            - refId: B
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: B
+                type: threshold
+          dashboardUid: ""
+          panelId: 0
+          noDataState: OK
+          execErrState: OK
+          for: 1m
+          annotations:
+            description: '{{ with $values.A }}{{ index .Labels "interface" }} {{ index .Labels "instance" }} = {{ .Value }}{{ end }}'
+            summary: loopback detection on {{ index $labels "interface" }} ({{ index $labels "instance" }})
+          labels:
+            severity: warning
+            team: network
+          isPaused: false
+          notification_settings:
+            receiver: cloud-mission-teams
+        - uid: nw-nv-outdiscards
+          title: outgoing discards
+          condition: B
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: victoria-metrics
+              model:
+                datasource:
+                    type: prometheus
+                    uid: victoria-metrics
+                editorMode: code
+                expr: increase(nvswitch_interface_if_out_discards[1m]) > 0
+                instant: true
+                intervalMs: 60000
+                legendFormat: '{{instance}} {{interface}}'
+                maxDataPoints: 43200
+                refId: A
+            - refId: B
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: B
+                type: threshold
+          dashboardUid: ""
+          panelId: 0
+          noDataState: OK
+          execErrState: OK
+          for: 1m
+          annotations:
+            description: '{{ with $values.A }}{{ index .Labels "interface" }} {{ index .Labels "instance" }} = {{ .Value }}{{ end }}'
+            summary: Outgoing discards on {{ index $labels "interface" }} ({{ index $labels "instance" }})
+          labels:
+            severity: info
+            team: network
+          isPaused: false
+          notification_settings:
+            receiver: cloud-mission-teams
+        - uid: nw-nv-stpdiscards
+          title: Discards Egress STP filter
+          condition: B
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: victoria-metrics
+              model:
+                datasource:
+                    type: prometheus
+                    uid: victoria-metrics
+                editorMode: code
+                expr: rate(nvswitch_interface_discards_egress_stp_filter[5m]) > 0
+                instant: true
+                intervalMs: 60000
+                legendFormat: '{{instance}} {{interface}}'
+                maxDataPoints: 43200
+                refId: A
+            - refId: B
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: B
+                type: threshold
+          dashboardUid: ""
+          panelId: 0
+          noDataState: OK
+          execErrState: OK
+          for: 1m
+          annotations:
+            description: '{{ with $values.A }}{{ index .Labels "interface" }} {{ index .Labels "instance" }} = {{ .Value }}{{ end }}'
+            summary: Discards Egress STP filter {{ index $labels "interface" }} ({{ index $labels "instance" }})
+          labels:
+            severity: warning
+            team: network
+          isPaused: false
+          notification_settings:
+            receiver: cloud-mission-teams
+    - orgId: 5
+      name: network-switches-simple
+      folder: Network Switches
+      interval: 1m
+      rules:
+        - uid: nwifdown5m
+          title: Interfaces went down within 5 minutes
+          condition: C
+          data:
+            - refId: B
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: victoria-metrics
+              model:
+                datasource:
+                    type: prometheus
+                    uid: victoria-metrics
+                editorMode: code
+                expr: |-
+                    ifOperStatus{job="cumulus-snmp-interfaces"} == 2
+                      and on(instance, ifIndex)
+                      (changes(ifOperStatus{job="cumulus-snmp-interfaces"}[5m]) > 0)
+                instant: false
+                intervalMs: 60000
+                legendFormat: '{{instance}} {{ifName}}'
+                maxDataPoints: 43200
+                range: true
+                refId: B
+            - refId: A
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params: []
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: B
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: A
+                type: reduce
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: NoData
+          execErrState: Error
+          for: 1m
+          labels:
+            severity: critical
+            team: network
+          isPaused: false
+          notification_settings:
+            receiver: cloud-mission-teams
+        - uid: nwbonddown
+          title: Bond went down
+          condition: C
+          data:
+            - refId: B
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: victoria-metrics
+              model:
+                datasource:
+                    type: prometheus
+                    uid: victoria-metrics
+                editorMode: code
+                expr: ifOperStatus{job="cumulus-snmp-interfaces", ifName=~"bond.*|peerlink.*"} == 2
+                instant: false
+                intervalMs: 60000
+                legendFormat: '{{instance}} {{ifName}}'
+                maxDataPoints: 43200
+                range: true
+                refId: B
+            - refId: A
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params: []
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: B
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: A
+                type: reduce
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: NoData
+          execErrState: Error
+          for: 1m
+          annotations:
+            note: 'Paused: confirm bond/peerlink interface names in VictoriaMetrics before enabling.'
+          labels:
+            severity: critical
+            team: network
+          isPaused: true
+          notification_settings:
+            receiver: cloud-mission-teams
+        - uid: nwflaps
+          title: Flaps
+          condition: C
+          data:
+            - refId: B
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: victoria-metrics
+              model:
+                datasource:
+                    type: prometheus
+                    uid: victoria-metrics
+                editorMode: code
+                expr: changes(ifOperStatus{job="cumulus-snmp-interfaces"}[5m]) > 2
+                instant: false
+                intervalMs: 60000
+                legendFormat: '{{instance}} {{ifName}}'
+                maxDataPoints: 43200
+                range: true
+                refId: B
+            - refId: A
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params: []
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: B
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: A
+                type: reduce
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: NoData
+          execErrState: Error
+          for: 1m
+          labels:
+            severity: warning
+            team: network
+          isPaused: false
+          notification_settings:
+            receiver: cloud-mission-teams
+        - uid: nwfcsphycrc
+          title: Interface errors (In/Out)
+          condition: C
+          data:
+            - refId: B
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: victoria-metrics
+              model:
+                datasource:
+                    type: prometheus
+                    uid: victoria-metrics
+                editorMode: code
+                expr: |-
+                    (
+                      increase(ifInErrors{job="cumulus-snmp-interfaces"}[5m]) > 0
+                    )
+                    or
+                    (
+                      increase(ifOutErrors{job="cumulus-snmp-interfaces"}[5m]) > 0
+                    )
+                instant: false
+                intervalMs: 60000
+                legendFormat: '{{instance}} {{ifName}}'
+                maxDataPoints: 43200
+                range: true
+                refId: B
+            - refId: A
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params: []
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: B
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: A
+                type: reduce
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: NoData
+          execErrState: Error
+          for: 1m
+          annotations:
+            note: 'Adapted from FCS/PHY/CRC rules: nvswitch metrics unavailable, using IF-MIB ifInErrors/ifOutErrors.'
+          labels:
+            severity: warning
+            team: network
+          isPaused: false
+          notification_settings:
+            receiver: cloud-mission-teams
+        - uid: nwprotocarrier
+          title: Interface discards elevated
+          condition: C
+          data:
+            - refId: B
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: victoria-metrics
+              model:
+                datasource:
+                    type: prometheus
+                    uid: victoria-metrics
+                editorMode: code
+                expr: |-
+                    (
+                      increase(ifInDiscards{job="cumulus-snmp-interfaces"}[5m]) > 10
+                    )
+                    or
+                    (
+                      increase(ifOutDiscards{job="cumulus-snmp-interfaces"}[5m]) > 10
+                    )
+                instant: false
+                intervalMs: 60000
+                legendFormat: '{{instance}} {{ifName}}'
+                maxDataPoints: 43200
+                range: true
+                refId: B
+            - refId: A
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params: []
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: B
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: A
+                type: reduce
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: NoData
+          execErrState: Error
+          for: 1m
+          annotations:
+            note: 'Adapted from proto/carrier down rule: nvswitch_interface_proto_down_total unavailable, using ifInDiscards/ifOutDiscards.'
+          labels:
+            severity: warning
+            team: network
+          isPaused: false
+          notification_settings:
+            receiver: cloud-mission-teams
+        - uid: nwuptime
+          title: Switch down
+          condition: C
+          data:
+            - refId: B
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: victoria-metrics
+              model:
+                datasource:
+                    type: prometheus
+                    uid: victoria-metrics
+                editorMode: code
+                expr: up{job="cumulus-snmp-interfaces", service_name="cumulus-snmp-interfaces"} == 0
+                instant: false
+                intervalMs: 60000
+                legendFormat: '{{instance}}'
+                maxDataPoints: 43200
+                range: true
+                refId: B
+            - refId: A
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params: []
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: B
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: A
+                type: reduce
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: NoData
+          execErrState: Error
+          for: 1m
+          annotations:
+            note: Fires when OTel relay stops forwarding metrics. Adapted from local scrape_ar37 job.
+          labels:
+            severity: critical
+            team: network
+          isPaused: false
+          notification_settings:
+            receiver: cloud-mission-teams
+        - uid: nwfanfail
+          title: FAN status not OK
+          condition: C
+          data:
+            - refId: B
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: victoria-metrics
+              model:
+                datasource:
+                    type: prometheus
+                    uid: victoria-metrics
+                editorMode: code
+                expr: nvswitch_platform_environment_fan_state{job="cumulus-snmp-interfaces"} != 1
+                instant: false
+                intervalMs: 60000
+                legendFormat: '{{instance}}'
+                maxDataPoints: 43200
+                range: true
+                refId: B
+            - refId: A
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params: []
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: B
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: A
+                type: reduce
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: NoData
+          execErrState: Error
+          for: 1m
+          annotations:
+            note: 'Paused: requires Cumulus platform SNMP MIBs. Enable MIBs on switches then unpause.'
+          labels:
+            severity: warning
+            team: network
+          isPaused: true
+          notification_settings:
+            receiver: cloud-mission-teams
+        - uid: nwpsufail
+          title: PSU status not OK
+          condition: C
+          data:
+            - refId: B
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: victoria-metrics
+              model:
+                datasource:
+                    type: prometheus
+                    uid: victoria-metrics
+                editorMode: code
+                expr: nvswitch_platform_environment_psu_state{job="cumulus-snmp-interfaces"} != 1
+                instant: false
+                intervalMs: 60000
+                legendFormat: '{{instance}}'
+                maxDataPoints: 43200
+                range: true
+                refId: B
+            - refId: A
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params: []
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: B
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: A
+                type: reduce
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: NoData
+          execErrState: Error
+          for: 1m
+          annotations:
+            note: 'Paused: requires Cumulus platform SNMP MIBs. Enable MIBs on switches then unpause.'
+          labels:
+            severity: warning
+            team: network
+          isPaused: true
+          notification_settings:
+            receiver: cloud-mission-teams
+        - uid: nwtempwarn
+          title: Temperature warning
+          condition: C
+          data:
+            - refId: B
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: victoria-metrics
+              model:
+                datasource:
+                    type: prometheus
+                    uid: victoria-metrics
+                editorMode: code
+                expr: nvswitch_platform_environment_temp_state{job="cumulus-snmp-interfaces"} != 1
+                instant: false
+                intervalMs: 60000
+                legendFormat: '{{instance}}'
+                maxDataPoints: 43200
+                range: true
+                refId: B
+            - refId: A
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params: []
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: B
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: A
+                type: reduce
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: NoData
+          execErrState: Error
+          for: 1m
+          annotations:
+            note: 'Paused: requires Cumulus platform SNMP MIBs. Enable MIBs on switches then unpause.'
+          labels:
+            severity: warning
+            team: network
+          isPaused: true
+          notification_settings:
+            receiver: cloud-mission-teams
+        - uid: nwtempcrit
+          title: Temperature critical
+          condition: C
+          data:
+            - refId: B
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: victoria-metrics
+              model:
+                datasource:
+                    type: prometheus
+                    uid: victoria-metrics
+                editorMode: code
+                expr: |-
+                    nvswitch_platform_environment_temp_current{job="cumulus-snmp-interfaces"}
+                      > nvswitch_platform_environment_temp_crit{job="cumulus-snmp-interfaces"}
+                instant: false
+                intervalMs: 60000
+                legendFormat: '{{instance}}'
+                maxDataPoints: 43200
+                range: true
+                refId: B
+            - refId: A
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params: []
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: B
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: A
+                type: reduce
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: NoData
+          execErrState: Error
+          for: 1m
+          annotations:
+            note: 'Paused: requires Cumulus platform SNMP MIBs. Enable MIBs on switches then unpause.'
+          labels:
+            severity: critical
+            team: network
+          isPaused: true
+          notification_settings:
+            receiver: cloud-mission-teams

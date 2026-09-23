@@ -22,7 +22,7 @@
       }
     ]
   },
-  "description": "\u3010English version\u30112025.01.25 Updates\uff0ckubernetesComprehensive display of resources\uff01Includes K8S Overall Resource Overview\u3001Microservices Resource Details\u3001Pod Resource Details andK8SNetwork Bandwidth\uff0cOptimization metrics\u3002https://grafana.com/orgs/starsliao/dashboards",
+  "description": "【English version】2025.01.25 Updates，kubernetesComprehensive display of resources！Includes K8S Overall Resource Overview、Microservices Resource Details、Pod Resource Details andK8SNetwork Bandwidth，Optimization metrics。https://grafana.com/orgs/starsliao/dashboards",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
@@ -39,7 +39,7 @@
       },
       "id": 54,
       "panels": [],
-      "title": "Node Resource Overview\uff1aSelected Nodes:\u3010$Node\u3011",
+      "title": "Node Resource Overview：Selected Nodes:【$Node】",
       "type": "row"
     },
     {
@@ -115,7 +115,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum(container_memory_working_set_bytes{container!=\"\",node=~\"^$Node$\"}) / sum(machine_memory_bytes{node=~\"^$Node$\"})",
+          "expr": "sum({\"k8s.pod.memory.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) / (sum({\"k8s.node.memory.usage\", \"k8s.node.name\"=~\"$Node\"}) + sum({\"k8s.node.memory.available\", \"k8s.node.name\"=~\"$Node\"}))",
           "format": "time_series",
           "hide": false,
           "instant": true,
@@ -130,7 +130,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum(kube_pod_container_resource_requests{resource=\"memory\", unit=\"byte\",node=~\"^$Node$\"}) / sum(machine_memory_bytes{node=~\"^$Node$\"})",
+          "expr": "sum({\"k8s.container.memory_request\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) / (sum({\"k8s.node.memory.usage\", \"k8s.node.name\"=~\"$Node\"}) + sum({\"k8s.node.memory.available\", \"k8s.node.name\"=~\"$Node\"}))",
           "format": "time_series",
           "hide": false,
           "instant": true,
@@ -145,7 +145,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum(kube_pod_container_resource_limits{resource=\"memory\", unit=\"byte\",node=~\"^$Node$\"}) / sum(machine_memory_bytes{node=~\"^$Node$\"})",
+          "expr": "sum({\"k8s.container.memory_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) / (sum({\"k8s.node.memory.usage\", \"k8s.node.name\"=~\"$Node\"}) + sum({\"k8s.node.memory.available\", \"k8s.node.name\"=~\"$Node\"}))",
           "format": "time_series",
           "hide": false,
           "instant": true,
@@ -232,7 +232,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum (irate(container_cpu_usage_seconds_total{container!=\"\",node=~\"^$Node$\"}[2m])) / sum(machine_cpu_cores{node=~\"^$Node$\"})",
+          "expr": "sum({\"k8s.pod.cpu.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) / sum({\"system.cpu.logical.count\", \"k8s.node.name\"=~\"$Node\"})",
           "format": "time_series",
           "hide": false,
           "instant": true,
@@ -247,7 +247,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum(kube_pod_container_resource_requests{resource=\"cpu\", unit=\"core\",node=~\"^$Node$\"}) / sum(machine_cpu_cores{node=~\"^$Node$\"})",
+          "expr": "sum({\"k8s.container.cpu_request\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) / sum({\"system.cpu.logical.count\", \"k8s.node.name\"=~\"$Node\"})",
           "format": "time_series",
           "instant": true,
           "interval": "",
@@ -261,7 +261,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum(kube_pod_container_resource_limits{resource=\"cpu\", unit=\"core\",node=~\"^$Node$\"}) / sum(machine_cpu_cores{node=~\"^$Node$\"})",
+          "expr": "sum({\"k8s.container.cpu_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) / sum({\"system.cpu.logical.count\", \"k8s.node.name\"=~\"$Node\"})",
           "format": "time_series",
           "instant": true,
           "interval": "",
@@ -277,7 +277,7 @@
         "type": "prometheus",
         "uid": "victoria-metrics"
       },
-      "description": "Number of cluster nodes\uff0cNodes POD Number of\uff0cNodesPODUpper Limit",
+      "description": "Number of cluster nodes，Nodes POD Number of，NodesPODUpper Limit",
       "fieldConfig": {
         "defaults": {
           "mappings": [],
@@ -343,7 +343,7 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "count(kube_node_info{})",
+          "expr": "count({\"k8s.node.condition_ready\"})",
           "instant": true,
           "interval": "",
           "legendFormat": "Number of nodes",
@@ -354,7 +354,7 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "count(kube_pod_info{created_by_kind!~\"<none>|Job\",node=~\"^$Node$\"})",
+          "expr": "count({\"k8s.pod.phase\", \"k8s.node.name\"=~\"$Node\"})",
           "hide": false,
           "instant": true,
           "interval": "",
@@ -367,7 +367,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum(kube_node_status_allocatable{resource=\"pods\", unit=\"integer\",node=~\"^$Node$\"})",
+          "expr": "absent({\"k8s.otel.migration.pending\"})",
           "hide": false,
           "instant": true,
           "interval": "",
@@ -521,7 +521,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "count(kube_pod_info{node=~\"^$Node$\"}) by (namespace)",
+          "expr": "count({\"k8s.pod.phase\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (\"k8s.namespace.name\")",
           "format": "table",
           "instant": true,
           "interval": "",
@@ -534,7 +534,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "count(kube_service_info{}) by(namespace)",
+          "expr": "absent({\"k8s.otel.migration.pending\"})",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -548,7 +548,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "count by (namespace)({__name__=~\"kube_deployment_metadata_generation|kube_daemonset_metadata_generation|kube_statefulset_metadata_generation\"})",
+          "expr": "absent({\"k8s.otel.migration.pending\"})",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -562,7 +562,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "count(kube_configmap_info{}) by(namespace)",
+          "expr": "absent({\"k8s.otel.migration.pending\"})",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -576,7 +576,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "count(kube_secret_info{}) by(namespace)",
+          "expr": "absent({\"k8s.otel.migration.pending\"})",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -726,7 +726,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum (irate(container_network_receive_bytes_total{node=~\"^$Node$\",namespace=~\"$NameSpace\"}[2m]))*8",
+          "expr": "sum(rate({\"k8s.pod.network.io\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", direction=\"receive\"}[$__rate_interval])) * 8",
           "format": "time_series",
           "interval": "",
           "intervalFactor": 1,
@@ -743,7 +743,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum (irate(container_network_transmit_bytes_total{node=~\"^$Node$\",namespace=~\"$NameSpace\"}[2m]))*8",
+          "expr": "sum(rate({\"k8s.pod.network.io\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", direction=\"transmit\"}[$__rate_interval])) * 8",
           "instant": false,
           "interval": "",
           "intervalFactor": 1,
@@ -753,7 +753,7 @@
           "step": 10
         }
       ],
-      "title": "$NameSpace\uff1aNetwork Overview\uff08Associable nodes and namespaces\uff09",
+      "title": "$NameSpace：Network Overview（Associable nodes and namespaces）",
       "type": "timeseries"
     },
     {
@@ -828,7 +828,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum(machine_memory_bytes{node=~\"^$Node$\"})",
+          "expr": "(sum({\"k8s.node.memory.usage\", \"k8s.node.name\"=~\"$Node\"}) + sum({\"k8s.node.memory.available\", \"k8s.node.name\"=~\"$Node\"}))",
           "instant": true,
           "interval": "",
           "legendFormat": "Total Memory",
@@ -840,7 +840,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum (container_memory_working_set_bytes{container!=\"\",node=~\"^$Node$\"})",
+          "expr": "sum ({\"k8s.pod.memory.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"})",
           "instant": true,
           "interval": "",
           "legendFormat": "Usage",
@@ -852,7 +852,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum(kube_pod_container_resource_requests{resource=\"memory\", unit=\"byte\",node=~\"^$Node$\"})",
+          "expr": "sum({\"k8s.container.memory_request\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"})",
           "instant": true,
           "interval": "",
           "legendFormat": "Requests",
@@ -864,7 +864,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum(kube_pod_container_resource_limits{resource=\"memory\", unit=\"byte\",node=~\"^$Node$\"})",
+          "expr": "sum({\"k8s.container.memory_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"})",
           "instant": true,
           "interval": "",
           "legendFormat": "Limits",
@@ -946,7 +946,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum(machine_cpu_cores{node=~\"^$Node$\"})",
+          "expr": "sum({\"system.cpu.logical.count\", \"k8s.node.name\"=~\"$Node\"})",
           "instant": true,
           "interval": "",
           "legendFormat": "Total Cores",
@@ -958,7 +958,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum (irate(container_cpu_usage_seconds_total{id=\"/\",node=~\"^$Node$\"}[2m]))",
+          "expr": "sum({\"k8s.pod.cpu.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"})",
           "instant": true,
           "interval": "",
           "legendFormat": "Usage",
@@ -970,7 +970,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum(kube_pod_container_resource_requests{resource=\"cpu\", unit=\"core\",node=~\"^$Node$\"})",
+          "expr": "sum({\"k8s.container.cpu_request\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"})",
           "instant": true,
           "interval": "",
           "legendFormat": "Requests",
@@ -982,7 +982,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum(kube_pod_container_resource_limits{resource=\"cpu\", unit=\"core\",node=~\"^$Node$\"})",
+          "expr": "sum({\"k8s.container.cpu_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"})",
           "instant": true,
           "interval": "",
           "legendFormat": "Limit",
@@ -1115,7 +1115,7 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "sum (kubelet_volume_stats_used_bytes{node=~\"^$Node$\"}) / sum (kubelet_volume_stats_capacity_bytes{node=~\"^$Node$\"})",
+          "expr": "sum (({\"k8s.volume.capacity\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"} - {\"k8s.volume.available\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"})) / sum ({\"k8s.volume.capacity\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"})",
           "instant": true,
           "interval": "",
           "legendFormat": "Utilization Rate",
@@ -1126,7 +1126,7 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "sum (kubelet_volume_stats_used_bytes{node=~\"^$Node$\"})",
+          "expr": "sum (({\"k8s.volume.capacity\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"} - {\"k8s.volume.available\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"}))",
           "instant": true,
           "interval": "",
           "legendFormat": "Usage",
@@ -1137,7 +1137,7 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "sum (kubelet_volume_stats_capacity_bytes{node=~\"^$Node$\"})",
+          "expr": "sum ({\"k8s.volume.capacity\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"})",
           "instant": true,
           "interval": "",
           "legendFormat": "Total",
@@ -1225,7 +1225,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "count({__name__=~\"kube_deployment_metadata_generation|kube_daemonset_metadata_generation|kube_statefulset_metadata_generation\"})",
+          "expr": "absent({\"k8s.otel.migration.pending\"})",
           "hide": false,
           "instant": true,
           "legendFormat": "Workload",
@@ -1239,7 +1239,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "count(kube_pod_info{})",
+          "expr": "count({\"k8s.pod.phase\", \"k8s.namespace.name\"=~\"$NameSpace\"})",
           "hide": false,
           "instant": true,
           "legendFormat": "Total Pod",
@@ -1253,7 +1253,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "count by(key,cluster)(kube_node_spec_taint{key=~\"node.kubernetes.io.*\"})",
+          "expr": "absent({\"k8s.otel.migration.pending\"})",
           "format": "time_series",
           "hide": false,
           "instant": true,
@@ -1268,7 +1268,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "count by(cluster)(kube_node_info{})",
+          "expr": "absent({\"k8s.otel.migration.pending\"})",
           "hide": false,
           "instant": true,
           "legendFormat": "Total Nodes",
@@ -1282,7 +1282,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "count by(cluster)(kube_node_info{}) - count by(cluster)(kube_node_spec_taint{key!~\"node.kubernetes.io.*\"})",
+          "expr": "absent({\"k8s.otel.migration.pending\"})",
           "hide": false,
           "instant": true,
           "legendFormat": "Normal Node",
@@ -1296,7 +1296,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "count by(key,cluster)(kube_node_spec_taint{key!~\"node.kubernetes.io.*\"})",
+          "expr": "absent({\"k8s.otel.migration.pending\"})",
           "hide": false,
           "instant": true,
           "legendFormat": "{{key}}",
@@ -1426,7 +1426,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum(machine_memory_bytes{node=~\"^$Node$\"})",
+          "expr": "(sum({\"k8s.node.memory.usage\", \"k8s.node.name\"=~\"$Node\"}) + sum({\"k8s.node.memory.available\", \"k8s.node.name\"=~\"$Node\"}))",
           "instant": false,
           "interval": "",
           "legendFormat": "Total Memory",
@@ -1438,7 +1438,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum (container_memory_working_set_bytes{container!=\"\",node=~\"^$Node$\"})",
+          "expr": "sum ({\"k8s.pod.memory.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"})",
           "instant": false,
           "interval": "",
           "legendFormat": "Usage",
@@ -1450,7 +1450,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum(kube_pod_container_resource_requests{resource=\"memory\", unit=\"byte\",node=~\"^$Node$\"})",
+          "expr": "sum({\"k8s.container.memory_request\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"})",
           "hide": true,
           "instant": false,
           "interval": "",
@@ -1463,7 +1463,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum(kube_pod_container_resource_limits{resource=\"memory\", unit=\"byte\",node=~\"^$Node$\"})",
+          "expr": "sum({\"k8s.container.memory_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"})",
           "hide": true,
           "instant": false,
           "interval": "",
@@ -1471,7 +1471,7 @@
           "refId": "B"
         }
       ],
-      "title": "Memory Usage\u3010$Node\u3011",
+      "title": "Memory Usage【$Node】",
       "type": "timeseries"
     },
     {
@@ -1584,7 +1584,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum(machine_cpu_cores{node=~\"^$Node$\"})",
+          "expr": "sum({\"system.cpu.logical.count\", \"k8s.node.name\"=~\"$Node\"})",
           "instant": false,
           "interval": "",
           "legendFormat": "Total Cores",
@@ -1596,7 +1596,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum (irate(container_cpu_usage_seconds_total{id=\"/\",node=~\"^$Node$\"}[2m]))",
+          "expr": "sum({\"k8s.pod.cpu.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"})",
           "instant": false,
           "interval": "",
           "legendFormat": "Usage",
@@ -1608,7 +1608,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum(kube_pod_container_resource_requests{resource=\"cpu\", unit=\"core\",node=~\"^$Node$\"})",
+          "expr": "sum({\"k8s.container.cpu_request\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"})",
           "hide": true,
           "instant": false,
           "interval": "",
@@ -1621,7 +1621,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum(kube_pod_container_resource_limits{resource=\"cpu\", unit=\"core\",node=~\"^$Node$\"})",
+          "expr": "sum({\"k8s.container.cpu_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"})",
           "hide": true,
           "instant": true,
           "interval": "",
@@ -1629,7 +1629,7 @@
           "refId": "B"
         }
       ],
-      "title": "CPU Used Cores\u3010$Node\u3011",
+      "title": "CPU Used Cores【$Node】",
       "type": "timeseries"
     },
     {
@@ -1637,7 +1637,7 @@
         "type": "prometheus",
         "uid": "victoria-metrics"
       },
-      "description": "Number of Cluster Nodes\uff0cNodes POD Number of\uff0cNodes POD Upper Limit",
+      "description": "Number of Cluster Nodes，Nodes POD Number of，Nodes POD Upper Limit",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1769,7 +1769,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "count(kube_node_info{})",
+          "expr": "count({\"k8s.node.condition_ready\"})",
           "hide": false,
           "instant": false,
           "interval": "",
@@ -1783,7 +1783,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "count(kube_pod_info{created_by_kind!~\"<none>|Job\",node=~\"^$Node$\"})",
+          "expr": "count({\"k8s.pod.phase\", \"k8s.node.name\"=~\"$Node\"})",
           "hide": false,
           "instant": false,
           "interval": "",
@@ -1796,7 +1796,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum(kube_node_status_allocatable{resource=\"pods\", unit=\"integer\",node=~\"^$Node$\"})",
+          "expr": "absent({\"k8s.otel.migration.pending\"})",
           "hide": false,
           "instant": false,
           "interval": "",
@@ -1804,7 +1804,7 @@
           "refId": "C"
         }
       ],
-      "title": "Pod Number and nodes\u3010$Node\u3011",
+      "title": "Pod Number and nodes【$Node】",
       "type": "timeseries"
     },
     {
@@ -1916,7 +1916,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum (irate(container_cpu_usage_seconds_total{container!=\"\",node=~\"^$Node$\"}[2m]))by (node) / sum(machine_cpu_cores{node=~\"^$Node$\"})by (node)*100",
+          "expr": "sum({\"k8s.pod.cpu.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"})by (\"k8s.node.name\") / sum({\"system.cpu.logical.count\", \"k8s.node.name\"=~\"$Node\"})by (\"k8s.node.name\")*100",
           "format": "time_series",
           "hide": false,
           "instant": false,
@@ -1925,7 +1925,7 @@
           "refId": "I"
         }
       ],
-      "title": "$Node\uff1aNodes CPU Breakdown",
+      "title": "$Node：Nodes CPU Breakdown",
       "type": "timeseries"
     },
     {
@@ -2021,7 +2021,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum (container_memory_working_set_bytes{container!=\"\",node=~\"^$Node$\"})by (node) / sum(machine_memory_bytes{node=~\"^$Node$\"})by (node)*100",
+          "expr": "sum ({\"k8s.pod.memory.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"})by (\"k8s.node.name\") / (sum({\"k8s.node.memory.usage\", \"k8s.node.name\"=~\"$Node\"}) + sum({\"k8s.node.memory.available\", \"k8s.node.name\"=~\"$Node\"}))by (\"k8s.node.name\")*100",
           "format": "time_series",
           "hide": false,
           "instant": false,
@@ -2030,7 +2030,7 @@
           "refId": "I"
         }
       ],
-      "title": "$Node\uff1aNode Memory Breakdown",
+      "title": "$Node：Node Memory Breakdown",
       "type": "timeseries"
     },
     {
@@ -2047,7 +2047,7 @@
             "axisBorderShow": false,
             "axisCenteredZero": false,
             "axisColorMode": "series",
-            "axisLabel": "\u2190Inflow/Outflow\u2192",
+            "axisLabel": "←Inflow/Outflow→",
             "axisPlacement": "auto",
             "barAlignment": 0,
             "barWidthFactor": 0.6,
@@ -2140,7 +2140,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum (irate(container_network_receive_bytes_total{node=~\"^$Node$\"}[2m]))by (node) *8",
+          "expr": "sum(rate({\"k8s.pod.network.io\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", direction=\"receive\"}[$__rate_interval])) * 8by (\"k8s.node.name\") *8",
           "format": "time_series",
           "interval": "",
           "intervalFactor": 1,
@@ -2155,7 +2155,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": true,
-          "expr": "sum (irate(container_network_transmit_bytes_total{node=~\"^$Node$\"}[2m]))by (node) *8",
+          "expr": "sum(rate({\"k8s.pod.network.io\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", direction=\"transmit\"}[$__rate_interval])) * 8by (\"k8s.node.name\") *8",
           "instant": false,
           "interval": "",
           "intervalFactor": 1,
@@ -2165,7 +2165,7 @@
           "step": 10
         }
       ],
-      "title": "$Node\uff1aNode Network Overview",
+      "title": "$Node：Node Network Overview",
       "type": "timeseries"
     },
     {
@@ -2534,7 +2534,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "count(kube_pod_info{created_by_kind!~\"<none>|Job\",node=~\"^$Node$\"}) by (node)",
+          "expr": "count({\"k8s.pod.phase\", \"k8s.node.name\"=~\"$Node\"}) by (\"k8s.node.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2548,7 +2548,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "kube_node_status_condition{status=\"true\",node=~\"^$Node$\"}  == 1",
+          "expr": "{\"k8s.node.condition_ready\", \"k8s.node.name\"=~\"$Node\"} == 1",
           "format": "table",
           "hide": true,
           "instant": true,
@@ -2562,7 +2562,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum (irate(container_cpu_usage_seconds_total{container!=\"\",node=~\"^$Node$\"}[2m])) by (node)",
+          "expr": "sum({\"k8s.pod.cpu.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (\"k8s.node.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2576,7 +2576,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "machine_cpu_cores{node=~\"^$Node$\"} - 0",
+          "expr": "absent({\"k8s.otel.migration.pending\"})",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2590,7 +2590,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum(kube_pod_container_resource_requests{resource=\"cpu\", unit=\"core\",node=~\"^$Node$\"}) by (node)",
+          "expr": "sum({\"k8s.container.cpu_request\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (\"k8s.node.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2604,7 +2604,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum(kube_pod_container_resource_limits{resource=\"cpu\", unit=\"core\",node=~\"^$Node$\"}) by (node)",
+          "expr": "sum({\"k8s.container.cpu_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (\"k8s.node.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2618,7 +2618,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum (container_memory_working_set_bytes{container!=\"\",node=~\"^$Node$\"}) by (node)",
+          "expr": "sum ({\"k8s.pod.memory.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (\"k8s.node.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2632,7 +2632,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum(machine_memory_bytes{node=~\"^$Node$\"}) by (node) - 0",
+          "expr": "(sum({\"k8s.node.memory.usage\", \"k8s.node.name\"=~\"$Node\"}) + sum({\"k8s.node.memory.available\", \"k8s.node.name\"=~\"$Node\"})) by (\"k8s.node.name\") - 0",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2646,7 +2646,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum(kube_pod_container_resource_requests{resource=\"memory\", unit=\"byte\",node=~\"^$Node$\"}) by (node)",
+          "expr": "sum({\"k8s.container.memory_request\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (\"k8s.node.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2660,7 +2660,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum(kube_pod_container_resource_limits{resource=\"memory\", unit=\"byte\",node=~\"^$Node$\"}) by (node)",
+          "expr": "sum({\"k8s.container.memory_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (\"k8s.node.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2674,7 +2674,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum (kubelet_volume_stats_used_bytes{device=~\"^/dev/.*$\",id=\"/\",node=~\"^$Node$\"}) by (node)",
+          "expr": "sum (({\"k8s.volume.capacity\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"} - {\"k8s.volume.available\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"})) by (\"k8s.node.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2688,7 +2688,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum (kubelet_volume_stats_capacity_bytes{device=~\"^/dev/.*$\",id=\"/\",node=~\"^$Node$\"}) by (node)",
+          "expr": "sum ({\"k8s.volume.capacity\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"}) by (\"k8s.node.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2702,7 +2702,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum (container_memory_working_set_bytes{container!=\"\",node=~\"^$Node$\"})by (node) / sum(machine_memory_bytes{node=~\"^$Node$\"})by (node)",
+          "expr": "sum ({\"k8s.pod.memory.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"})by (\"k8s.node.name\") / (sum({\"k8s.node.memory.usage\", \"k8s.node.name\"=~\"$Node\"}) + sum({\"k8s.node.memory.available\", \"k8s.node.name\"=~\"$Node\"}))by (\"k8s.node.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2716,7 +2716,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum(kube_pod_container_resource_requests{resource=\"memory\", unit=\"byte\",node=~\"^$Node$\"})by (node) / sum(machine_memory_bytes{node=~\"^$Node$\"})by (node)",
+          "expr": "sum({\"k8s.container.memory_request\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"})by (\"k8s.node.name\") / (sum({\"k8s.node.memory.usage\", \"k8s.node.name\"=~\"$Node\"}) + sum({\"k8s.node.memory.available\", \"k8s.node.name\"=~\"$Node\"}))by (\"k8s.node.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2730,7 +2730,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum(kube_pod_container_resource_limits{resource=\"memory\", unit=\"byte\",node=~\"^$Node$\"})by (node) / sum(machine_memory_bytes{node=~\"^$Node$\"})by (node)",
+          "expr": "sum({\"k8s.container.memory_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"})by (\"k8s.node.name\") / (sum({\"k8s.node.memory.usage\", \"k8s.node.name\"=~\"$Node\"}) + sum({\"k8s.node.memory.available\", \"k8s.node.name\"=~\"$Node\"}))by (\"k8s.node.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2744,7 +2744,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum (irate(container_cpu_usage_seconds_total{container!=\"\",node=~\"^$Node$\"}[2m]))by (node) / sum(machine_cpu_cores{node=~\"^$Node$\"})by (node)",
+          "expr": "sum({\"k8s.pod.cpu.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"})by (\"k8s.node.name\") / sum({\"system.cpu.logical.count\", \"k8s.node.name\"=~\"$Node\"})by (\"k8s.node.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2758,7 +2758,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum(kube_pod_container_resource_requests{resource=\"cpu\", unit=\"core\",node=~\"^$Node$\"})by (node) / sum(machine_cpu_cores{node=~\"^$Node$\"})by (node)",
+          "expr": "sum({\"k8s.container.cpu_request\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"})by (\"k8s.node.name\") / sum({\"system.cpu.logical.count\", \"k8s.node.name\"=~\"$Node\"})by (\"k8s.node.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2772,7 +2772,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum(kube_pod_container_resource_limits{resource=\"cpu\", unit=\"core\",node=~\"^$Node$\"})by (node) / sum(machine_cpu_cores{node=~\"^$Node$\"})by (node)",
+          "expr": "sum({\"k8s.container.cpu_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"})by (\"k8s.node.name\") / sum({\"system.cpu.logical.count\", \"k8s.node.name\"=~\"$Node\"})by (\"k8s.node.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2786,7 +2786,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum (kubelet_volume_stats_used_bytes{device=~\"^/dev/.*$\",id=\"/\",node=~\"^$Node$\"})by (node) / sum (kubelet_volume_stats_capacity_bytes{device=~\"^/dev/.*$\",id=\"/\",node=~\"^$Node$\"})by (node)",
+          "expr": "sum (({\"k8s.volume.capacity\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"} - {\"k8s.volume.available\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"}))by (\"k8s.node.name\") / sum ({\"k8s.volume.capacity\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"})by (\"k8s.node.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2800,7 +2800,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum(kube_node_status_allocatable{resource=\"pods\", unit=\"integer\",node=~\"^$Node$\"})by (node)",
+          "expr": "absent({\"k8s.otel.migration.pending\"})",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -2809,7 +2809,7 @@
           "refId": "T"
         }
       ],
-      "title": "$Node\uff1aNode Information Detail",
+      "title": "$Node：Node Information Detail",
       "transformations": [
         {
           "id": "merge",
@@ -3128,7 +3128,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "max by (namespace,persistentvolumeclaim) (kubelet_volume_stats_used_bytes{})",
+          "expr": "max by (\"k8s.namespace.name\",\"k8s.persistentvolumeclaim.name\") (({\"k8s.volume.capacity\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"} - {\"k8s.volume.available\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"}))",
           "format": "table",
           "instant": true,
           "interval": "",
@@ -3146,7 +3146,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "min by (namespace,persistentvolumeclaim) (kubelet_volume_stats_available_bytes{}) + max by (namespace,persistentvolumeclaim) (kubelet_volume_stats_used_bytes{})",
+          "expr": "min by (\"k8s.namespace.name\",\"k8s.persistentvolumeclaim.name\") ({\"k8s.volume.available\", \"k8s.volume.type\"=\"persistentVolumeClaim\"}) + max by (\"k8s.namespace.name\",\"k8s.persistentvolumeclaim.name\") (({\"k8s.volume.capacity\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"} - {\"k8s.volume.available\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"}))",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -3165,7 +3165,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "max by (namespace,persistentvolumeclaim) (kubelet_volume_stats_used_bytes{}) /(min by (namespace,persistentvolumeclaim) (kubelet_volume_stats_available_bytes{}) + max by (namespace,persistentvolumeclaim) (kubelet_volume_stats_used_bytes{}))*100",
+          "expr": "max by (\"k8s.namespace.name\",\"k8s.persistentvolumeclaim.name\") (({\"k8s.volume.capacity\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"} - {\"k8s.volume.available\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"})) /(min by (\"k8s.namespace.name\",\"k8s.persistentvolumeclaim.name\") ({\"k8s.volume.available\", \"k8s.volume.type\"=\"persistentVolumeClaim\"}) + max by (\"k8s.namespace.name\",\"k8s.persistentvolumeclaim.name\") (({\"k8s.volume.capacity\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"} - {\"k8s.volume.available\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"})))*100",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -3184,7 +3184,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "count by (namespace,persistentvolumeclaim)(kube_pod_spec_volumes_persistentvolumeclaims_info{})",
+          "expr": "absent({\"k8s.otel.migration.pending\"})",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -3320,7 +3320,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum(irate(container_cpu_usage_seconds_total{container !=\"\",container!=\"POD\"}[2m])) by (namespace)>0.05",
+          "expr": "sum({\"k8s.pod.cpu.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (\"k8s.namespace.name\")>0.05",
           "hide": false,
           "instant": false,
           "interval": "",
@@ -3431,7 +3431,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "sum (container_memory_working_set_bytes{container !=\"\",container!=\"POD\"}) by (namespace) > 1*1024*1024*1024",
+          "expr": "sum ({\"k8s.pod.memory.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (\"k8s.namespace.name\") > 1*1024*1024*1024",
           "interval": "",
           "intervalFactor": 1,
           "legendFormat": "{{namespace} {{ pod }}",
@@ -3454,7 +3454,7 @@
       },
       "id": 49,
       "panels": [],
-      "title": "Pod Resource Overview\uff1aSelectedPod:\u3010$Pod\u3011",
+      "title": "Pod Resource Overview：SelectedPod:【$Pod】",
       "type": "row"
     },
     {
@@ -3915,7 +3915,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum(irate(container_cpu_usage_seconds_total{pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}[2m])) by (container, pod,node,namespace) / (sum(kube_pod_container_resource_limits{resource=\"cpu\",pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container, pod,node,namespace)) ",
+          "expr": "sum({\"k8s.pod.cpu.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\") / (sum({\"k8s.container.cpu_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")) ",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -3929,7 +3929,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum(irate(container_cpu_usage_seconds_total{pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}[2m])) by (container, pod,node,namespace)",
+          "expr": "sum({\"k8s.pod.cpu.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -3943,7 +3943,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum(kube_pod_container_resource_requests{resource=\"cpu\", unit=\"core\",pod=~\"$Pod\",container =~\"$Container\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container,pod,node,namespace)",
+          "expr": "sum({\"k8s.container.cpu_request\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -3957,7 +3957,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum(kube_pod_container_resource_limits{resource=\"cpu\", unit=\"core\",pod=~\"$Pod\",container =~\"$Container\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container,pod,node,namespace)",
+          "expr": "sum({\"k8s.container.cpu_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")",
           "format": "table",
           "instant": true,
           "interval": "",
@@ -3971,7 +3971,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum (container_memory_working_set_bytes{pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container, pod,node,namespace)/ sum(kube_pod_container_resource_limits{resource=\"memory\",pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container, pod,node,namespace)",
+          "expr": "sum ({\"k8s.pod.memory.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")/ sum({\"k8s.container.memory_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -3985,7 +3985,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum (container_memory_working_set_bytes{pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container, pod,node,namespace)",
+          "expr": "sum ({\"k8s.pod.memory.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -4000,7 +4000,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum (container_memory_rss{pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container, pod,node,namespace)/ sum(kube_pod_container_resource_limits{resource=\"memory\",pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container, pod,node,namespace)",
+          "expr": "sum ({\"k8s.pod.memory.rss\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")/ sum({\"k8s.container.memory_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -4014,7 +4014,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum (container_memory_rss{pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container, pod,node,namespace)",
+          "expr": "sum ({\"k8s.pod.memory.rss\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -4029,7 +4029,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum(kube_pod_container_resource_requests{resource=\"memory\", unit=\"byte\",pod=~\"$Pod\",container =~\"$Container\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container,pod,node,namespace)",
+          "expr": "sum({\"k8s.container.memory_request\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -4043,7 +4043,7 @@
             "uid": "victoria-metrics"
           },
           "exemplar": false,
-          "expr": "sum(kube_pod_container_resource_limits{resource=\"memory\", unit=\"byte\",pod=~\"$Pod\",container =~\"$Container\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container,pod,node,namespace)",
+          "expr": "sum({\"k8s.container.memory_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -4058,7 +4058,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum(kubelet_volume_stats_used_bytes{pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container,pod,node,namespace)",
+          "expr": "sum(({\"k8s.volume.capacity\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"} - {\"k8s.volume.available\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"})) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")",
           "format": "table",
           "instant": true,
           "interval": "",
@@ -4072,7 +4072,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "kube_pod_container_status_restarts_total{pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"} * on (pod) group_left(node) kube_pod_info{pod=~\"$Pod\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}",
+          "expr": "absent({\"k8s.otel.migration.pending\"})",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -4087,7 +4087,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "time() - kube_pod_created{pod=~\"$Pod\",namespace=~\"$NameSpace\"} * on(pod) group_right kube_pod_info{pod=~\"$Pod\",namespace=~\"$NameSpace\",container =~\"$Container\"}",
+          "expr": "absent({\"k8s.otel.migration.pending\"})",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -4102,7 +4102,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum(kubelet_volume_stats_capacity_bytes{pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container,pod,node,namespace)",
+          "expr": "sum({\"k8s.volume.capacity\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -4117,7 +4117,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum(sum(irate(container_network_receive_bytes_total{pod=~\"$Pod\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}[2m])) by (pod)* on(pod) group_right kube_pod_info{pod=~\"$Pod\",namespace=~\"$NameSpace\",container =~\"$Container\"}) by(pod) *8",
+          "expr": "absent({\"k8s.otel.migration.pending\"})",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -4132,7 +4132,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum(sum(irate(container_network_transmit_bytes_total{pod=~\"$Pod\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}[2m])) by (pod)* on(pod) group_right kube_pod_info{pod=~\"$Pod\",namespace=~\"$NameSpace\",container =~\"$Container\"}) by(pod) *8",
+          "expr": "absent({\"k8s.otel.migration.pending\"})",
           "format": "table",
           "hide": false,
           "instant": true,
@@ -4141,7 +4141,7 @@
           "refId": "U"
         }
       ],
-      "title": "$Node\uff1aPod Resource Detail(Associable Nodes)",
+      "title": "$Node：Pod Resource Detail(Associable Nodes)",
       "transformations": [
         {
           "id": "merge",
@@ -4420,7 +4420,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "max(irate(container_cpu_usage_seconds_total{pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}[2m])) by (container, pod) * 1000",
+          "expr": "max({\"k8s.pod.cpu.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (\"k8s.container.name\",\"k8s.pod.name\") * 1000",
           "hide": false,
           "instant": false,
           "interval": "",
@@ -4526,10 +4526,10 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "max (container_memory_working_set_bytes{pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container, pod)/ max(kube_pod_container_resource_limits{resource=\"memory\",pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container, pod) * 100",
+          "expr": "max ({\"k8s.pod.memory.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (\"k8s.container.name\",\"k8s.pod.name\")/ max({\"k8s.container.memory_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (\"k8s.container.name\",\"k8s.pod.name\") * 100",
           "interval": "",
           "intervalFactor": 1,
-          "legendFormat": "WSS\uff1a{{ pod }}",
+          "legendFormat": "WSS：{{ pod }}",
           "metric": "container_memory_usage:sort_desc",
           "range": true,
           "refId": "A",
@@ -4542,10 +4542,10 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "max (container_memory_rss{pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container, pod)/ max(kube_pod_container_resource_limits{resource=\"memory\",pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container, pod) * 100",
+          "expr": "max ({\"k8s.pod.memory.rss\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (\"k8s.container.name\",\"k8s.pod.name\")/ max({\"k8s.container.memory_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (\"k8s.container.name\",\"k8s.pod.name\") * 100",
           "interval": "",
           "intervalFactor": 1,
-          "legendFormat": "RSS\uff1a{{ pod }}",
+          "legendFormat": "RSS：{{ pod }}",
           "metric": "container_memory_usage:sort_desc",
           "range": true,
           "refId": "B",
@@ -4611,7 +4611,8 @@
               }
             ]
           },
-          "unit": "binbps"
+          "unit": "binbps",
+          "noValue": "No OTel metric source yet"
         },
         "overrides": []
       },
@@ -4647,11 +4648,11 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "max(max(irate(container_network_receive_bytes_total{pod=~\"$Pod\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}[2m])) by (pod)* on(pod) group_right kube_pod_info{pod=~\"$Pod\",namespace=~\"$NameSpace\",container =~\"$Container\"}) by(pod) *8",
+          "expr": "sum by (k8s.pod.name) (rate({\"k8s.pod.network.io\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", direction=\"receive\"}[$__rate_interval])) * 8",
           "hide": false,
           "interval": "",
           "intervalFactor": 1,
-          "legendFormat": "Inflow:{{ pod}}",
+          "legendFormat": "Inflow:{{ k8s.pod.name }}",
           "metric": "network",
           "range": true,
           "refId": "A",
@@ -4664,10 +4665,10 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "max(max(irate(container_network_transmit_bytes_total{pod=~\"$Pod\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}[2m])) by (pod)* on(pod) group_right kube_pod_info{pod=~\"$Pod\",namespace=~\"$NameSpace\",container =~\"$Container\"}) by(pod) *8",
+          "expr": "sum by (k8s.pod.name) (rate({\"k8s.pod.network.io\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", direction=\"transmit\"}[$__rate_interval])) * 8",
           "interval": "",
           "intervalFactor": 1,
-          "legendFormat": "Outflow:{{ pod}}",
+          "legendFormat": "Outflow:{{ k8s.pod.name }}",
           "metric": "network",
           "range": true,
           "refId": "B",
@@ -4679,7 +4680,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "sum(sum(irate(container_network_receive_bytes_total{pod=~\"$Pod\",image!=\"\",name=~\"^k8s_.*\",node=~\"^$Node$\",namespace=~\"$NameSpace\",pod=~\".*$Container.*\"}[2m])) by (pod)* on(pod) group_right kube_pod_info) by(pod) *8",
+          "expr": "sum by (k8s.pod.name) (rate({\"k8s.pod.network.io\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", direction=\"receive\"}[$__rate_interval])) * 8",
           "hide": true,
           "interval": "",
           "intervalFactor": 1,
@@ -4695,7 +4696,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "sum(sum(irate(container_network_transmit_bytes_total{pod=~\"$Pod\",image!=\"\",name=~\"^k8s_.*\",node=~\"^$Node$\",namespace=~\"$NameSpace\",pod=~\".*$Container.*\"}[2m])) by (pod)* on(pod) group_right kube_pod_info) by(pod) *8",
+          "expr": "sum by (k8s.pod.name) (rate({\"k8s.pod.network.io\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", direction=\"transmit\"}[$__rate_interval])) * 8",
           "hide": true,
           "interval": "",
           "intervalFactor": 1,
@@ -4819,12 +4820,12 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "max(irate(container_cpu_usage_seconds_total{pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}[2m])) by (container, pod,node,namespace)",
+          "expr": "max({\"k8s.pod.cpu.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")",
           "hide": false,
           "instant": false,
           "interval": "",
           "intervalFactor": 1,
-          "legendFormat": "CPU Usage\uff1a{{ pod }}",
+          "legendFormat": "CPU Usage：{{ pod }}",
           "metric": "container_cpu",
           "refId": "A",
           "step": 10
@@ -4836,12 +4837,12 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "max(max(kube_pod_container_resource_limits{resource=\"cpu\", unit=\"core\",pod=~\"$Pod\",container =~\"$Container\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container,pod,node,namespace)) by(container)",
+          "expr": "max(max({\"k8s.container.cpu_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")) by(container)",
           "hide": false,
           "instant": false,
           "interval": "",
           "intervalFactor": 1,
-          "legendFormat": "Pod CPU Limitations\uff1a{{ container}}",
+          "legendFormat": "Pod CPU Limitations：{{ container}}",
           "metric": "container_cpu",
           "refId": "B",
           "step": 10
@@ -4960,10 +4961,10 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "max (container_memory_working_set_bytes{pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container, pod,node,namespace)",
+          "expr": "max ({\"k8s.pod.memory.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")",
           "interval": "",
           "intervalFactor": 1,
-          "legendFormat": "WSS\uff1a{{ pod }}",
+          "legendFormat": "WSS：{{ pod }}",
           "metric": "container_memory_usage:sort_desc",
           "range": true,
           "refId": "A",
@@ -4976,11 +4977,11 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "max(max(kube_pod_container_resource_limits{resource=\"memory\", unit=\"byte\",pod=~\"$Pod\",container =~\"$Container\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container,pod,node,namespace)) by(container)",
+          "expr": "max(max({\"k8s.container.memory_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")) by(container)",
           "hide": false,
           "interval": "",
           "intervalFactor": 1,
-          "legendFormat": "PodMemory Limits\uff1a{{ container}}",
+          "legendFormat": "PodMemory Limits：{{ container}}",
           "metric": "container_memory_usage:sort_desc",
           "range": true,
           "refId": "B",
@@ -5081,10 +5082,10 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "max (container_memory_rss{pod=~\"$Pod\",container =~\"$Container\",container !=\"\",container!=\"POD\",node=~\"^$Node$\",namespace=~\"$NameSpace\"}) by (container, pod,node,namespace)",
+          "expr": "max ({\"k8s.pod.memory.rss\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (\"k8s.container.name\",\"k8s.pod.name\",\"k8s.node.name\",\"k8s.namespace.name\")",
           "interval": "",
           "intervalFactor": 1,
-          "legendFormat": "RSS\uff1a{{ pod }}",
+          "legendFormat": "RSS：{{ pod }}",
           "metric": "container_memory_usage:sort_desc",
           "range": true,
           "refId": "A",
@@ -5482,7 +5483,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sum(irate(container_cpu_usage_seconds_total{container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}[2m])) by (container) / (sum(kube_pod_container_resource_limits{resource=\"cpu\",container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container))",
+              "expr": "sum({\"k8s.pod.cpu.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (container) / (sum({\"k8s.container.cpu_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (container))",
               "format": "table",
               "hide": false,
               "instant": true,
@@ -5497,7 +5498,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sum(irate(container_cpu_usage_seconds_total{container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}[2m])) by (container)",
+              "expr": "sum({\"k8s.pod.cpu.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (container)",
               "format": "table",
               "hide": false,
               "instant": true,
@@ -5511,7 +5512,7 @@
                 "uid": "victoria-metrics"
               },
               "exemplar": false,
-              "expr": "sum(kube_pod_container_resource_requests{resource=\"cpu\", unit=\"core\",container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container)",
+              "expr": "sum({\"k8s.container.cpu_request\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (container)",
               "format": "table",
               "hide": false,
               "instant": true,
@@ -5525,7 +5526,7 @@
                 "uid": "victoria-metrics"
               },
               "exemplar": false,
-              "expr": "sum(kube_pod_container_resource_limits{resource=\"cpu\", unit=\"core\",container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container)",
+              "expr": "sum({\"k8s.container.cpu_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (container)",
               "format": "table",
               "instant": true,
               "interval": "",
@@ -5539,7 +5540,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sum (container_memory_working_set_bytes{container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container)/ sum(kube_pod_container_resource_limits{resource=\"memory\",container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container)",
+              "expr": "sum ({\"k8s.pod.memory.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (container)/ sum({\"k8s.container.memory_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (container)",
               "format": "table",
               "hide": false,
               "instant": true,
@@ -5553,7 +5554,7 @@
                 "uid": "victoria-metrics"
               },
               "exemplar": false,
-              "expr": "sum (container_memory_working_set_bytes{container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container)",
+              "expr": "sum ({\"k8s.pod.memory.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (container)",
               "format": "table",
               "hide": false,
               "instant": true,
@@ -5568,7 +5569,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sum (container_memory_rss{container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container)/ sum(kube_pod_container_resource_limits{resource=\"memory\",container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container)",
+              "expr": "sum ({\"k8s.pod.memory.rss\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (container)/ sum({\"k8s.container.memory_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (container)",
               "format": "table",
               "hide": false,
               "instant": true,
@@ -5582,7 +5583,7 @@
                 "uid": "victoria-metrics"
               },
               "exemplar": false,
-              "expr": "sum (container_memory_rss{container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container)",
+              "expr": "sum ({\"k8s.pod.memory.rss\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (container)",
               "format": "table",
               "hide": false,
               "instant": true,
@@ -5597,7 +5598,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sum by(container) (kube_pod_container_resource_requests{resource=\"memory\", unit=\"byte\",container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"})",
+              "expr": "sum by(container) ({\"k8s.container.memory_request\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"})",
               "format": "table",
               "hide": false,
               "instant": true,
@@ -5611,7 +5612,7 @@
                 "uid": "victoria-metrics"
               },
               "exemplar": false,
-              "expr": "sum(kube_pod_container_resource_limits{resource=\"memory\", unit=\"byte\",container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container)",
+              "expr": "sum({\"k8s.container.memory_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (container)",
               "format": "table",
               "hide": false,
               "instant": true,
@@ -5626,7 +5627,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "avg(kubelet_volume_stats_used_bytes{container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container)",
+              "expr": "avg(({\"k8s.volume.capacity\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"} - {\"k8s.volume.available\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"})) by (container)",
               "format": "table",
               "instant": true,
               "interval": "",
@@ -5640,7 +5641,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "count(kube_pod_info{container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by(container,namespace)",
+              "expr": "count({\"k8s.pod.phase\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by(container,namespace)",
               "format": "table",
               "instant": true,
               "interval": "",
@@ -5654,7 +5655,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "avg(kubelet_volume_stats_capacity_bytes{container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container)",
+              "expr": "avg({\"k8s.volume.capacity\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.node.name\"=~\"$Node\"}) by (container)",
               "format": "table",
               "hide": false,
               "instant": true,
@@ -5824,7 +5825,7 @@
                 "uid": "victoria-metrics"
               },
               "exemplar": true,
-              "expr": "sum(irate(container_cpu_usage_seconds_total{container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}[2m])) by (container) * 1000",
+              "expr": "sum({\"k8s.pod.cpu.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (container) * 1000",
               "hide": false,
               "instant": false,
               "interval": "",
@@ -5928,10 +5929,10 @@
                 "type": "prometheus",
                 "uid": "victoria-metrics"
               },
-              "expr": "sum (container_memory_working_set_bytes{container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container)/ sum(kube_pod_container_resource_limits{resource=\"memory\",container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container) * 100",
+              "expr": "sum ({\"k8s.pod.memory.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (container)/ sum({\"k8s.container.memory_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (container) * 100",
               "interval": "",
               "intervalFactor": 1,
-              "legendFormat": "WSS\uff1a{{ container }}",
+              "legendFormat": "WSS：{{ container }}",
               "metric": "container_memory_usage:sort_desc",
               "refId": "A",
               "step": 10
@@ -5941,10 +5942,10 @@
                 "type": "prometheus",
                 "uid": "victoria-metrics"
               },
-              "expr": "sum (container_memory_rss{container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container)/ sum(kube_pod_container_resource_limits{resource=\"memory\",container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container) * 100",
+              "expr": "sum ({\"k8s.pod.memory.rss\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (container)/ sum({\"k8s.container.memory_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (container) * 100",
               "interval": "",
               "intervalFactor": 1,
-              "legendFormat": "RSS\uff1a{{ container }}",
+              "legendFormat": "RSS：{{ container }}",
               "metric": "container_memory_usage:sort_desc",
               "refId": "B",
               "step": 10
@@ -6009,7 +6010,8 @@
                   }
                 ]
               },
-              "unit": "binbps"
+              "unit": "binbps",
+              "noValue": "No OTel metric source yet"
             },
             "overrides": []
           },
@@ -6045,11 +6047,11 @@
               },
               "editorMode": "code",
               "exemplar": true,
-              "expr": "sum(sum(irate(container_network_receive_bytes_total{node=~\"^$Node$\",namespace=~\"$NameSpace\"}[2m])) by (pod)* on(pod) group_right kube_pod_info{namespace=~\"$NameSpace\",container =~\"$Container\"}) by(container) *8",
+              "expr": "sum by (k8s.container.name) (rate({\"k8s.pod.network.io\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", direction=\"receive\"}[$__rate_interval])) * 8",
               "hide": false,
               "interval": "",
               "intervalFactor": 1,
-              "legendFormat": "Inflow:{{ container }}",
+              "legendFormat": "Inflow:{{ k8s.container.name }}",
               "metric": "network",
               "range": true,
               "refId": "A",
@@ -6062,10 +6064,10 @@
               },
               "editorMode": "code",
               "exemplar": true,
-              "expr": "sum(sum(irate(container_network_transmit_bytes_total{node=~\"^$Node$\",namespace=~\"$NameSpace\"}[2m])) by (pod)* on(pod) group_right kube_pod_info{namespace=~\"$NameSpace\",container =~\"$Container\"}) by(container) *8",
+              "expr": "sum by (k8s.container.name) (rate({\"k8s.pod.network.io\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", direction=\"transmit\"}[$__rate_interval])) * 8",
               "interval": "",
               "intervalFactor": 1,
-              "legendFormat": "Outflow:{{ container }}",
+              "legendFormat": "Outflow:{{ k8s.container.name }}",
               "metric": "network",
               "range": true,
               "refId": "B",
@@ -6076,11 +6078,11 @@
                 "type": "prometheus",
                 "uid": "victoria-metrics"
               },
-              "expr": "sum (rate (container_network_receive_bytes_total{pod=~\"$Pod\",image!=\"\",name=~\"^k8s_.*\",node=~\"^$Node$\",namespace=~\"$NameSpace\",pod=~\".*$Container.*\"}[2m])) by (pod)",
+              "expr": "sum by (k8s.container.name) (rate({\"k8s.pod.network.io\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", direction=\"receive\"}[$__rate_interval])) * 8",
               "hide": true,
               "interval": "",
               "intervalFactor": 1,
-              "legendFormat": "-> {{ pod }}",
+              "legendFormat": "-> {{ k8s.pod.name }}",
               "metric": "network",
               "refId": "C",
               "step": 10
@@ -6090,11 +6092,11 @@
                 "type": "prometheus",
                 "uid": "victoria-metrics"
               },
-              "expr": "- sum (rate (container_network_transmit_bytes_total{pod=~\"$Pod\",image!=\"\",name=~\"^k8s_.*\",node=~\"^$Node$\",namespace=~\"$NameSpace\",pod=~\".*$Container.*\"}[2m])) by (pod)",
+              "expr": "sum by (k8s.container.name) (rate({\"k8s.pod.network.io\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", direction=\"transmit\"}[$__rate_interval])) * 8",
               "hide": true,
               "interval": "",
               "intervalFactor": 1,
-              "legendFormat": "<- {{ pod }}",
+              "legendFormat": "<- {{ k8s.pod.name }}",
               "metric": "network",
               "refId": "D",
               "step": 10
@@ -6213,12 +6215,12 @@
               },
               "editorMode": "code",
               "exemplar": true,
-              "expr": "sum(kube_pod_container_resource_limits{resource=\"cpu\", unit=\"core\",container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container)",
+              "expr": "sum({\"k8s.container.cpu_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (container)",
               "hide": false,
               "instant": false,
               "interval": "",
               "intervalFactor": 1,
-              "legendFormat": "CPU Limitations\uff1a{{ container}}",
+              "legendFormat": "CPU Limitations：{{ container}}",
               "metric": "container_cpu",
               "refId": "A",
               "step": 10
@@ -6230,12 +6232,12 @@
               },
               "editorMode": "code",
               "exemplar": true,
-              "expr": "sum(irate(container_cpu_usage_seconds_total{container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}[2m])) by (container)",
+              "expr": "sum({\"k8s.pod.cpu.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (container)",
               "hide": false,
               "instant": false,
               "interval": "",
               "intervalFactor": 1,
-              "legendFormat": "CPU Core Usage\uff1a{{ container}}",
+              "legendFormat": "CPU Core Usage：{{ container}}",
               "metric": "container_cpu",
               "refId": "B",
               "step": 10
@@ -6353,10 +6355,10 @@
                 "uid": "victoria-metrics"
               },
               "editorMode": "code",
-              "expr": "sum (container_memory_working_set_bytes{container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container)",
+              "expr": "sum ({\"k8s.pod.memory.usage\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (container)",
               "interval": "",
               "intervalFactor": 1,
-              "legendFormat": "WSS\uff1a{{ container }}",
+              "legendFormat": "WSS：{{ container }}",
               "metric": "container_memory_usage:sort_desc",
               "range": true,
               "refId": "A",
@@ -6368,10 +6370,10 @@
                 "uid": "victoria-metrics"
               },
               "editorMode": "code",
-              "expr": "sum(kube_pod_container_resource_limits{resource=\"memory\",container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container)",
+              "expr": "sum({\"k8s.container.memory_limit\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by (container)",
               "interval": "",
               "intervalFactor": 1,
-              "legendFormat": "Memory Limit\uff1a{{ container }}",
+              "legendFormat": "Memory Limit：{{ container }}",
               "metric": "container_memory_usage:sort_desc",
               "range": true,
               "refId": "B",
@@ -6383,11 +6385,11 @@
                 "uid": "victoria-metrics"
               },
               "editorMode": "code",
-              "expr": "sum (container_memory_rss{container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by (container)",
+              "expr": "sum ({\"k8s.pod.memory.rss\", \"k8s.node.name\"=~\"$Node\", \"k8s.namespace.name\"=~\"$NameSpace\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (container)",
               "hide": false,
               "interval": "",
               "intervalFactor": 1,
-              "legendFormat": "RSS\uff1a{{ container }}",
+              "legendFormat": "RSS：{{ container }}",
               "metric": "container_memory_usage:sort_desc",
               "range": true,
               "refId": "C",
@@ -6488,10 +6490,10 @@
                 "uid": "victoria-metrics"
               },
               "editorMode": "code",
-              "expr": "count(kube_pod_info{container =~\"$Container\",container !=\"\",container!=\"POD\",namespace=~\"$NameSpace\"}) by(container,namespace)",
+              "expr": "count({\"k8s.pod.phase\", \"k8s.namespace.name\"=~\"$NameSpace\"}) by(container,namespace)",
               "interval": "",
               "intervalFactor": 1,
-              "legendFormat": "{{namespace}}\uff1a{{ container }}",
+              "legendFormat": "{{namespace}}：{{ container }}",
               "metric": "container_memory_usage:sort_desc",
               "range": true,
               "refId": "A",
@@ -6502,7 +6504,7 @@
           "type": "timeseries"
         }
       ],
-      "title": "Microservices (Container Name) Resource Overview\uff1aSelected Microservices:\u3010$Container\u3011",
+      "title": "Microservices (Container Name) Resource Overview：Selected Microservices:【$Container】",
       "type": "row"
     }
   ],
@@ -6525,13 +6527,13 @@
           "type": "prometheus",
           "uid": "victoria-metrics"
         },
-        "definition": "label_values(kube_node_info,node)",
+        "definition": "label_values({\"k8s.node.condition_ready\"},k8s.node.name)",
         "includeAll": true,
         "label": "Nodes",
         "name": "Node",
         "options": [],
         "query": {
-          "query": "label_values(kube_node_info,node)",
+          "query": "label_values({\"k8s.node.condition_ready\"},k8s.node.name)",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
@@ -6549,13 +6551,13 @@
           "type": "prometheus",
           "uid": "victoria-metrics"
         },
-        "definition": "label_values(kube_namespace_created,namespace)",
+        "definition": "label_values({\"k8s.namespace.phase\"},k8s.namespace.name)",
         "includeAll": true,
         "label": "Namespace",
         "name": "NameSpace",
         "options": [],
         "query": {
-          "query": "label_values(kube_namespace_created,namespace)",
+          "query": "label_values({\"k8s.namespace.phase\"},k8s.namespace.name)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 2,
@@ -6573,13 +6575,13 @@
           "type": "prometheus",
           "uid": "victoria-metrics"
         },
-        "definition": "label_values(container_cpu_usage_seconds_total{namespace=~\"$NameSpace\",container!=\"\",container!=\"POD\"},container)",
+        "definition": "label_values({\"k8s.pod.cpu.usage\", \"k8s.namespace.name\"=~\"$NameSpace\"},k8s.container.name)",
         "includeAll": true,
         "label": "Microservice (Container Name)",
         "name": "Container",
         "options": [],
         "query": {
-          "query": "label_values(container_cpu_usage_seconds_total{namespace=~\"$NameSpace\",container!=\"\",container!=\"POD\"},container)",
+          "query": "label_values({\"k8s.pod.cpu.usage\", \"k8s.namespace.name\"=~\"$NameSpace\"},k8s.container.name)",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
@@ -6597,13 +6599,13 @@
           "type": "prometheus",
           "uid": "victoria-metrics"
         },
-        "definition": "label_values(kube_pod_info{namespace=~\"$NameSpace\"},pod)",
+        "definition": "label_values({\"k8s.pod.phase\", \"k8s.namespace.name\"=~\"$NameSpace\"},k8s.pod.name)",
         "includeAll": true,
         "label": "Pod",
         "name": "Pod",
         "options": [],
         "query": {
-          "query": "label_values(kube_pod_info{namespace=~\"$NameSpace\"},pod)",
+          "query": "label_values({\"k8s.pod.phase\", \"k8s.namespace.name\"=~\"$NameSpace\"},k8s.pod.name)",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,

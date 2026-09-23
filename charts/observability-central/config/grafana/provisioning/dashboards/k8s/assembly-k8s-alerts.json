@@ -119,8 +119,8 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "sum(rate(container_cpu_usage_seconds_total{container!=\"\",id!=\"\",cluster=~\"$cluster\"}[5m])) by (node) / sum(kube_node_status_allocatable{resource=\"cpu\",unit=\"core\",cluster=~\"$cluster\"}) by (node) * 100",
-          "legendFormat": "{{node}}",
+          "expr": "sum by (cluster, \"k8s.node.name\") ({\"k8s.node.cpu.usage\", cluster=~\"$cluster\"}) / sum by (cluster, \"k8s.node.name\") ({\"system.cpu.logical.count\", cluster=~\"$cluster\"}) * 100",
+          "legendFormat": "{{k8s.node.name}}",
           "instant": false
         }
       ]
@@ -179,8 +179,8 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "sum(rate(container_cpu_usage_seconds_total{container!=\"\",id!=\"\",cluster=~\"$cluster\"}[5m])) by (node) / sum(kube_node_status_allocatable{resource=\"cpu\",unit=\"core\",cluster=~\"$cluster\"}) by (node) * 100",
-          "legendFormat": "{{node}}"
+          "expr": "sum by (cluster, \"k8s.node.name\") ({\"k8s.node.cpu.usage\", cluster=~\"$cluster\"}) / sum by (cluster, \"k8s.node.name\") ({\"system.cpu.logical.count\", cluster=~\"$cluster\"}) * 100",
+          "legendFormat": "{{k8s.node.name}}"
         }
       ]
     },
@@ -255,8 +255,8 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "sum(container_memory_working_set_bytes{container!=\"\",id!=\"\",cluster=~\"$cluster\"}) by (node) / sum(kube_node_status_allocatable{resource=\"memory\",unit=\"byte\",cluster=~\"$cluster\"}) by (node) * 100",
-          "legendFormat": "{{node}}",
+          "expr": "sum by (cluster, \"k8s.node.name\") ({\"k8s.node.memory.usage\", cluster=~\"$cluster\"}) / (sum by (cluster, \"k8s.node.name\") ({\"k8s.node.memory.usage\", cluster=~\"$cluster\"}) + sum by (cluster, \"k8s.node.name\") ({\"k8s.node.memory.available\", cluster=~\"$cluster\"})) * 100",
+          "legendFormat": "{{k8s.node.name}}",
           "instant": false
         }
       ]
@@ -314,8 +314,8 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "sum(container_memory_working_set_bytes{container!=\"\",id!=\"\",cluster=~\"$cluster\"}) by (node) / sum(kube_node_status_allocatable{resource=\"memory\",unit=\"byte\",cluster=~\"$cluster\"}) by (node) * 100",
-          "legendFormat": "{{node}}"
+          "expr": "sum by (cluster, \"k8s.node.name\") ({\"k8s.node.memory.usage\", cluster=~\"$cluster\"}) / (sum by (cluster, \"k8s.node.name\") ({\"k8s.node.memory.usage\", cluster=~\"$cluster\"}) + sum by (cluster, \"k8s.node.name\") ({\"k8s.node.memory.available\", cluster=~\"$cluster\"})) * 100",
+          "legendFormat": "{{k8s.node.name}}"
         }
       ]
     },
@@ -388,7 +388,7 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "count(increase(kube_pod_container_status_restarts_total[15m]) > 3) or vector(0)",
+          "expr": "count(sum by (k8s.namespace.name, k8s.pod.name) (increase({\"k8s.container.restarts\"}[15m])) > 3)",
           "legendFormat": "Pods in CrashLoop",
           "instant": true
         }
@@ -412,52 +412,10 @@
         "defaults": {
           "unit": "short"
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Value"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Restarts (15m)"
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "green",
-                      "value": null
-                    },
-                    {
-                      "color": "yellow",
-                      "value": 1
-                    },
-                    {
-                      "color": "red",
-                      "value": 4
-                    }
-                  ]
-                }
-              },
-              {
-                "id": "custom.displayMode",
-                "value": "color-background"
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
-        "sortBy": [
-          {
-            "displayName": "Restarts (15m)",
-            "desc": true
-          }
-        ],
+        "sortBy": [],
         "footer": {
           "show": false
         }
@@ -469,41 +427,10 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "sort_desc(increase(kube_pod_container_status_restarts_total[15m]) > 0)",
+          "expr": "topk(20, sum by (k8s.namespace.name, k8s.pod.name) (increase({\"k8s.container.restarts\"}[15m])))",
           "legendFormat": "",
           "instant": true,
           "format": "table"
-        }
-      ],
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true,
-              "__name__": true,
-              "cluster": true,
-              "endpoint": true,
-              "instance": true,
-              "job": true,
-              "metrics_path": true,
-              "prometheus": true,
-              "prometheus_replica": true,
-              "server_address": true,
-              "server_port": true,
-              "service": true,
-              "service_instance_id": true,
-              "service_name": true,
-              "uid": true,
-              "url_scheme": true,
-              "environment": true
-            },
-            "renameByName": {
-              "namespace": "Namespace",
-              "pod": "Pod",
-              "container": "Container"
-            }
-          }
         }
       ]
     },
@@ -548,8 +475,8 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "increase(kube_pod_container_status_restarts_total[5m]) > 0",
-          "legendFormat": "{{namespace}}/{{pod}}"
+          "expr": "sum by (k8s.namespace.name, k8s.pod.name) (increase({\"k8s.container.restarts\"}[5m]))",
+          "legendFormat": "{{k8s.namespace.name}}/{{k8s.pod.name}}"
         }
       ]
     },
@@ -624,8 +551,8 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "kubelet_volume_stats_used_bytes{namespace!=\"monitoring\"} / kubelet_volume_stats_capacity_bytes{namespace!=\"monitoring\"} * 100",
-          "legendFormat": "{{namespace}}/{{persistentvolumeclaim}}",
+          "expr": "100 * ({\"k8s.volume.capacity\", cluster=~\"$cluster\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.namespace.name\"!=\"monitoring\"} - {\"k8s.volume.available\", cluster=~\"$cluster\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.namespace.name\"!=\"monitoring\"}) / {\"k8s.volume.capacity\", cluster=~\"$cluster\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.namespace.name\"!=\"monitoring\"}",
+          "legendFormat": "{{k8s.namespace.name}}/{{k8s.persistentvolumeclaim.name}}",
           "instant": false
         }
       ]
@@ -726,8 +653,8 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "kubelet_volume_stats_used_bytes{namespace!=\"monitoring\"}",
-          "legendFormat": "{{namespace}}/{{persistentvolumeclaim}}",
+          "expr": "{\"k8s.volume.capacity\", cluster=~\"$cluster\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.namespace.name\"!=\"monitoring\"} - {\"k8s.volume.available\", cluster=~\"$cluster\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.namespace.name\"!=\"monitoring\"}",
+          "legendFormat": "{{k8s.namespace.name}}/{{k8s.persistentvolumeclaim.name}}",
           "instant": true,
           "format": "table"
         },
@@ -737,8 +664,8 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "kubelet_volume_stats_capacity_bytes{namespace!=\"monitoring\"}",
-          "legendFormat": "{{namespace}}/{{persistentvolumeclaim}}",
+          "expr": "{\"k8s.volume.capacity\", cluster=~\"$cluster\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.namespace.name\"!=\"monitoring\"}",
+          "legendFormat": "{{k8s.namespace.name}}/{{k8s.persistentvolumeclaim.name}}",
           "instant": true,
           "format": "table"
         },
@@ -748,8 +675,8 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "kubelet_volume_stats_used_bytes{namespace!=\"monitoring\"} / kubelet_volume_stats_capacity_bytes{namespace!=\"monitoring\"} * 100",
-          "legendFormat": "{{namespace}}/{{persistentvolumeclaim}}",
+          "expr": "100 * ({\"k8s.volume.capacity\", cluster=~\"$cluster\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.namespace.name\"!=\"monitoring\"} - {\"k8s.volume.available\", cluster=~\"$cluster\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.namespace.name\"!=\"monitoring\"}) / {\"k8s.volume.capacity\", cluster=~\"$cluster\", \"k8s.volume.type\"=\"persistentVolumeClaim\", \"k8s.namespace.name\"!=\"monitoring\"}",
+          "legendFormat": "{{k8s.namespace.name}}/{{k8s.persistentvolumeclaim.name}}",
           "instant": true,
           "format": "table"
         }
@@ -769,7 +696,6 @@
               "instance": true,
               "job": true,
               "metrics_path": true,
-              "node": true,
               "prometheus": true,
               "prometheus_replica": true,
               "server_address": true,
@@ -778,11 +704,12 @@
               "service_instance_id": true,
               "service_name": true,
               "url_scheme": true,
-              "environment": true
+              "environment": true,
+              "k8s.volume.type": true
             },
             "renameByName": {
-              "namespace": "Namespace",
-              "persistentvolumeclaim": "PVC",
+              "k8s.namespace.name": "Namespace",
+              "k8s.persistentvolumeclaim.name": "PVC",
               "Value #A": "Used",
               "Value #B": "Capacity",
               "Value #C": "Usage %"
@@ -864,8 +791,8 @@
             "type": "prometheus",
             "uid": "victoria-metrics"
           },
-          "expr": "sum(irate(container_cpu_usage_seconds_total{container!=\"\",container!=\"POD\"}[2m])) by (namespace)",
-          "legendFormat": "{{namespace}}"
+          "expr": "sum({\"k8s.pod.cpu.usage\", cluster=~\"$cluster\", \"k8s.container.name\"!=\"\", \"k8s.container.name\"!=\"POD\"}) by (\"k8s.namespace.name\")",
+          "legendFormat": "{{k8s.namespace.name}}"
         }
       ]
     }
@@ -878,7 +805,7 @@
           "type": "prometheus",
           "uid": "victoria-metrics"
         },
-        "definition": "label_values(kube_node_status_allocatable, cluster)",
+        "definition": "label_values({\"k8s.node.condition_ready\"}, cluster)",
         "hide": 0,
         "includeAll": true,
         "multi": false,
@@ -886,7 +813,7 @@
         "options": [],
         "query": {
           "qryType": 1,
-          "query": "label_values(kube_node_status_allocatable, cluster)",
+          "query": "label_values({\"k8s.node.condition_ready\"}, cluster)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 2,

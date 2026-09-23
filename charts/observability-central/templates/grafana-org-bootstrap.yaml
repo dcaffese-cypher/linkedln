@@ -134,9 +134,9 @@ spec:
               echo "Empty folder cleanup done."
 
               # Ensure mission orgs also have the same core datasources as YOUR_ORG.
-              # $8 (DS_JSON_DATA) is optional extra jsonData, e.g. '{"manageAlerts":false}'.
-              # When a datasource already exists, a PUT is issued so settings like manageAlerts
-              # are kept current on every sync — idempotent and safe to re-run.
+              # $8 (DS_JSON_DATA) is optional extra jsonData (default {}).
+              # When a datasource already exists, a PUT is issued so type/url/jsonData
+              # stay current on every sync — idempotent and safe to re-run.
               ensure_datasource() {
                 ORG_ID="$1"
                 ORG_NAME="$2"
@@ -223,7 +223,10 @@ spec:
               # YOUR_ORG org is always org id=1 — bootstrap its VM datasource here so temporaryURI
               # applies to all orgs consistently (YOUR_ORG was previously file-provisioned via
               # additionalDataSources which blocked API updates due to provenance=datasource).
-              ensure_datasource "1" "YOUR_ORG" "victoria-metrics" "Victoria Metrics" "victoriametrics-metrics-datasource" "${VICTORIA_METRICS_URI}" "true" '{"manageAlerts":false}'
+              # Use type=prometheus (not victoriametrics-metrics-datasource): alert rule models
+              # declare type:prometheus, and the VM metrics plugin is not installed. Point at
+              # vmselect Prometheus API via VICTORIA_METRICS_URI / temporaryURI.
+              ensure_datasource "1" "YOUR_ORG" "victoria-metrics" "Victoria Metrics" "prometheus" "${VICTORIA_METRICS_URI}" "true" '{}'
 
               for ORG in Assembly Access Application Cloud Conversion; do
                 ORG_JSON=$(curl -s -u "${ADMIN_USER}:${ADMIN_PASS}" "${GRAFANA_URL}/api/orgs/name/${ORG}")
@@ -234,7 +237,7 @@ spec:
                   continue
                 fi
 
-                ensure_datasource "${ORG_ID}" "${ORG}" "victoria-metrics" "Victoria Metrics" "victoriametrics-metrics-datasource" "${VICTORIA_METRICS_URI}" "true" '{"manageAlerts":false}'
+                ensure_datasource "${ORG_ID}" "${ORG}" "victoria-metrics" "Victoria Metrics" "prometheus" "${VICTORIA_METRICS_URI}" "true" '{}'
                 ensure_datasource "${ORG_ID}" "${ORG}" "victoria-logs" "Victoria Logs" "victoriametrics-logs-datasource" "http://vl-select.observability.svc.cluster.local:9471" "false"
               done
 

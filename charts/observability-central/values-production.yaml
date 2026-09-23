@@ -1,20 +1,64 @@
 # Production scalability overrides (merge with values.yaml).
-# Deploy:
-#   helm upgrade --install observability-central . -n observability \
-#     -f values.yaml -f values.local.yaml -f values-production.yaml
-# See docs/architecture/production-scalability.md.
+# Deploy: helm upgrade --install observability-central . -n observability -f values.yaml -f values-production.yaml
+# See docs/architecture/production-scalability.md for references and migration notes.
 
+# --- TEMPORARY: YOUR_ORG objectstore.yourdomain.tld:2222 TLS cert expired 2026-08-17T08:43:50Z.
+# Remove insecureSkipVerify / noCheckCertificate once YOUR_ORG renews the certificate.
+vmBackup:
+  s3:
+    insecureSkipVerify: true
+
+vmBackupCluster:
+  s3:
+    insecureSkipVerify: true
+
+vlBackupCluster:
+  enabled: true
+  vlStorageServiceName: "vl-storage"
+  s3:
+    noCheckCertificate: true
+
+# --- Prometheus: HA (2 replicas)
 kube-prometheus-stack:
   prometheus:
     prometheusSpec:
       replicas: 2
+  grafana:
+    additionalDataSources:
+      - name: Victoria Logs
+        uid: victoria-logs
+        type: victoriametrics-logs-datasource
+        url: http://vl-select.observability.svc.cluster.local:9471
+        access: proxy
+        isDefault: false
+
+# --- OTel Collector: production scaling (HPA already in base values)
+otelCollector:
+  replicas: 2
+  hpa:
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+
+# --- Victoria Logs: cluster mode (production assembly / k8s-observability)
+# Live cluster runs vl-insert / vl-select / vl-storage (retentionPeriod 7d on vlstorage).
+# Argo CD Application observability-central.yaml in k8s-observability carries the same
+# overrides (storage class, fullnameOverride). This block reconciles Git in
+# assembly/observability with that deployment when using -f values-production.yaml.
+victoria-logs-single:
+  enabled: false
+
+victoria-logs-cluster:
+  enabled: true
 
 otel-deploy:
-  replicaCount: 2
+  config:
+    exporters:
+      otlphttp/victorialogs:
+        logs_endpoint: http://vl-insert.observability.svc.cluster.local:9481/insert/opentelemetry/v1/logs
 
-# Logs at scale: disable single and enable cluster; then override OTel
-# logs_endpoint and Grafana Victoria Logs datasource URL per comments in values.yaml.
-# victoria-logs-single:
-#   enabled: false
-# victoria-logs-cluster:
-#   enabled: true
+otel-daemonset:
+  config:
+    exporters:
+      otlphttp/victorialogs:
+        logs_endpoint: http://vl-insert.observability.svc.cluster.local:9481/insert/opentelemetry/v1/logs

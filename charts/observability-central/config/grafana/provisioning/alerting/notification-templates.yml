@@ -78,37 +78,20 @@ templates:
       {{ define "teams.message" -}}
       {{ range .Alerts -}}
       {{ if eq .Status "firing" }}🔥 FIRING{{ else }}✅ RESOLVED{{ end }}: {{ .Labels.alertname }}
-
-      {{ if .Annotations.summary -}}
-      {{ .Annotations.summary }}
+      {{ with .Annotations.summary }}{{ . }}
+      {{ end -}}
+      {{- with .Annotations.description }}{{ . }}
+      {{ end -}}
+      {{- with .Labels.cluster }}cluster: {{ . }}
+      {{ end -}}
+      {{- with .Labels.namespace }}namespace: {{ . }}
+      {{ end -}}
+      {{- with .Labels.pod }}pod: {{ . }}
+      {{ end -}}
+      {{- with .Labels.severity }}severity: {{ . }}
+      {{ end -}}
+      {{- with .Labels.team }}team: {{ . }}
       {{ end }}
-
-      Labels:
-      {{- range $k, $v := .Labels }}
-      {{- if and (ne $k "alertname") (ne $k "grafana_folder") (ne $k "dashboard") }}
-      - {{ $k }}: {{ $v }}
-      {{- end }}
-      {{- end }}
-
-      {{ if or .Annotations.description .Annotations.summary -}}
-      Annotations:
-      {{- if .Annotations.summary }}
-      - summary: {{ .Annotations.summary }}
-      {{- end }}
-      {{- if .Annotations.description }}
-      - description: {{ .Annotations.description }}
-      {{- end }}
-      {{- end }}
-
-      {{ if .Values -}}
-      Values:
-      {{- range $k, $v := .Values }}
-      {{- if ne $k "B" }}
-      - {{ $k }}: {{ reReplaceAll "([0-9]+\\.[0-9]{2})[0-9]*" "$1" $v }}
-      {{- end }}
-      {{- end }}
-      {{- end }}
-
       {{ end -}}
       {{- end }}
 

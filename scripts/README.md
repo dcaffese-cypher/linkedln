@@ -10,3 +10,9 @@
 | `sanitize-for-public.py` | Maintainer: redact hostnames/IPs before publish |
 
 Walkthrough: [../GETTING_STARTED.md](../GETTING_STARTED.md).
+
+| Script | Purpose |
+|--------|----------|
+| `generate-blackbox-targets.py` | Build edge Helm values with HTTPRoute blackbox scrape jobs from a routes directory |
+| `sanitize-for-public.py` | Maintainer: redact org hosts/IPs before publishing |
+

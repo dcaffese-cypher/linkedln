@@ -1,0 +1,24 @@
+{{- if .Values.snmpExporter.enabled }}
+# ClusterIP Service name/port must match otel-deploy scrape relabel
+# replacement: snmp-exporter:9116 (cumulus-snmp-* jobs).
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.snmpExporter.fullname | default "snmp-exporter" }}
+  namespace: {{ .Values.namespace | default "observability" }}
+  labels:
+    app.kubernetes.io/name: snmp-exporter
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: snmp-exporter
+    app.kubernetes.io/part-of: observability-central
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: snmp-exporter
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: http
+      port: {{ .Values.snmpExporter.service.port | default 9116 }}
+      targetPort: http
+      protocol: TCP
+{{- end }}

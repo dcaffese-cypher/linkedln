@@ -8,12 +8,20 @@ metadata:
 data:
   {{- $open := printf "%c%c" 123 123 }}
   {{- $close := printf "%c%c" 125 125 }}
-  # Alert rules rewritten to datasourceUid=victoria-metrics (Prometheus DS removed).
-  # network-switches-simple.yml still omitted — rewrite separately before provisioning.
+  # Alert rules use datasourceUid=victoria-metrics (type prometheus via org-bootstrap),
+  # except victoria-logs-alerts.yml which targets datasourceUid=victoria-logs
+  # (victoriametrics-logs-datasource) — see that file for the queryType:stats requirement.
+  # network-switches-simple.yml intentionally omitted: those UIDs are API-owned in org 5
+  # (file-provisioning them CrashLoops Grafana 12 with provenance api→file).
+  # network-nvswitch-cloud.yml uses NEW org-5 UIDs (not the deleted org-1 copies).
   rules.yml: |
 {{ printf "%s" (.Files.Get "config/grafana/provisioning/alerting/rules.yml") | indent 4 }}
+  network-nvswitch-cloud.yml: |
+{{ printf "%s" (.Files.Get "config/grafana/provisioning/alerting/network-nvswitch-cloud.yml") | indent 4 }}
   access-hda-alerts.yml: |
 {{ printf "%s" (.Files.Get "config/grafana/provisioning/alerting/access-hda-alerts.yml") | indent 4 }}
+  victoria-logs-alerts.yml: |
+{{ printf "%s" (.Files.Get "config/grafana/provisioning/alerting/victoria-logs-alerts.yml") | indent 4 }}
   contactpoints.yml: |
 {{ printf "%s" (.Files.Get "config/grafana/provisioning/alerting/contactpoints.yml") | indent 4 }}
   notification-templates.yml: |

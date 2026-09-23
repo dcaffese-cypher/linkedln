@@ -1,0 +1,168 @@
+# YOUR_ORG org (1) log-content alerts on the victoria-logs datasource (victoriametrics-logs-datasource
+# plugin, uid=victoria-logs). File-provisioned via the grafana-alerting ConfigMap
+# (provenance=file) — see templates/configmaps/configmap-grafana-alerting.yaml, which must list
+# this file explicitly (no glob).
+# Do NOT recreate these UIDs via Grafana API/UI — that causes
+# "cannot change provenance from 'api' to 'file'" and blocks Grafana startup.
+#
+# ASM26 Fase 0 validation (2026-09-22): confirmed live against the Assembly cluster that
+# Grafana alerting CAN evaluate victoriametrics-logs-datasource queries, but only with
+# queryType: stats (NOT "instant"/"range") feeding a "classic_conditions" expression.
+# With queryType instant/range the plugin returns a logs-shaped frame (fields
+# Time/Line/id/labels/...) with the aggregate value buried inside the "labels" JSON blob,
+# which Grafana's alerting engine rejects with:
+#   [sse.readDataError] input data must be a wide series but got type long
+# queryType: stats returns a proper Time/Value numeric frame instead. Do not "fix" the
+# rules below by switching to instant/range — that reintroduces the eval error.
+#
+# noDataState is OK (not Alerting) on all three rules per Diego's request, to avoid false
+# positives while the log pipeline fix (Fase 1, transform/ensure-log-body + explicit
+# filelog receiver) is still bedding in. Revisit once stable.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: victoria-logs-content-alerts
+    folder: Observability Stack
+    interval: 1m
+    rules:
+      - uid: obs-logs-oom-panic
+        title: "Container logs: OOMKilled / panic detected"
+        condition: B
+        for: 2m
+        noDataState: OK
+        execErrState: OK
+        isPaused: false
+        notification_settings:
+          receiver: assembly-teams-example
+        labels:
+          severity: critical
+          component: victoria-logs
+        annotations:
+          summary: "OOMKilled or panic keyword found in container logs"
+          description: >-
+            At least one container log line in the last 5 minutes matched "OOMKilled" or
+            "panic:". Check the affected pod in the Log Browser (Explore > Victoria Logs)
+            filtered by k8s.namespace.name / k8s.pod.name.
+        data:
+          - refId: A
+            datasourceUid: victoria-logs
+            queryType: stats
+            relativeTimeRange: { from: 300, to: 0 }
+            model:
+              refId: A
+              datasource: { type: victoriametrics-logs-datasource, uid: victoria-logs }
+              editorMode: code
+              queryType: stats
+              expr: '{k8s.container.name!=""} AND (_msg:"OOMKilled" OR _msg:"panic:") | stats count() as cnt'
+              intervalMs: 60000
+              maxDataPoints: 43200
+          - refId: B
+            datasourceUid: __expr__
+            relativeTimeRange: { from: 300, to: 0 }
+            model:
+              refId: B
+              type: classic_conditions
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+                  operator: { type: and }
+                  query: { params: [A] }
+                  reducer: { type: last, params: [] }
+                  type: query
+
+      - uid: obs-logs-volume-canary
+        title: "Container log volume dropped to zero (observability namespace)"
+        condition: B
+        for: 15m
+        noDataState: OK
+        execErrState: OK
+        isPaused: false
+        notification_settings:
+          receiver: assembly-teams-example
+        labels:
+          severity: warning
+          component: victoria-logs
+        annotations:
+          summary: "No container logs from the observability namespace in the last 15 minutes"
+          description: >-
+            Pipeline canary: the observability namespace (Grafana, OTel collectors,
+            VictoriaMetrics/VictoriaLogs pods) normally produces a steady stream of
+            container logs. Zero logs for 15m usually means the filelog/OTLP logs
+            pipeline (otel-daemonset or otel-deploy) stopped shipping to VictoriaLogs,
+            not that the namespace is actually silent.
+        data:
+          - refId: A
+            datasourceUid: victoria-logs
+            queryType: stats
+            relativeTimeRange: { from: 900, to: 0 }
+            model:
+              refId: A
+              datasource: { type: victoriametrics-logs-datasource, uid: victoria-logs }
+              editorMode: code
+              queryType: stats
+              expr: '{k8s.namespace.name="observability"} | stats count() as cnt'
+              intervalMs: 60000
+              maxDataPoints: 43200
+          - refId: B
+            datasourceUid: __expr__
+            relativeTimeRange: { from: 900, to: 0 }
+            model:
+              refId: B
+              type: classic_conditions
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+                  operator: { type: and }
+                  query: { params: [A] }
+                  reducer: { type: last, params: [] }
+                  type: query
+
+      # Lower priority (3rd rule, per Diego's ordering). Baseline verified live: 0 HTTP 5xx
+      # in the HDA nginx access logs over the trailing 7 days, so gt:0 is a real signal, not
+      # noise — but HDA traffic is low-volume/bursty (~4k log lines/7d at check time), so
+      # tune the threshold/window if it turns out too sensitive once it has run for a while.
+      - uid: obs-logs-hda-5xx
+        title: "HDA access logs: HTTP 5xx detected"
+        condition: B
+        for: 5m
+        noDataState: OK
+        execErrState: OK
+        isPaused: false
+        notification_settings:
+          receiver: assembly-teams-example
+        labels:
+          severity: warning
+          component: victoria-logs
+          team: access
+          service: hda
+        annotations:
+          summary: "HDA nginx access logs show HTTP 5xx responses"
+          description: >-
+            At least one HDA request returned a 5xx status in the last 15 minutes.
+            Check job="nginx_hda" logs in the Log Browser for the failing path/upstream.
+        data:
+          - refId: A
+            datasourceUid: victoria-logs
+            queryType: stats
+            relativeTimeRange: { from: 900, to: 0 }
+            model:
+              refId: A
+              datasource: { type: victoriametrics-logs-datasource, uid: victoria-logs }
+              editorMode: code
+              queryType: stats
+              expr: 'job:="nginx_hda" status:>=500 | stats count() as cnt'
+              intervalMs: 60000
+              maxDataPoints: 43200
+          - refId: B
+            datasourceUid: __expr__
+            relativeTimeRange: { from: 900, to: 0 }
+            model:
+              refId: B
+              type: classic_conditions
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+                  operator: { type: and }
+                  query: { params: [A] }
+                  reducer: { type: last, params: [] }
+                  type: query

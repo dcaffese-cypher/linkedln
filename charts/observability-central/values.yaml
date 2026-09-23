@@ -26,6 +26,8 @@ vmBackup:
     endpoint: "https://objectstore.yourdomain.tld:2222"
     hourlyPath: "latest"
     credentialsSecret: "s3-credentials"
+    # Set to true only as a temporary workaround when the S3 endpoint cert is expired.
+    insecureSkipVerify: false
 
 vmBackupCluster:
   enabled: false
@@ -39,6 +41,8 @@ vmBackupCluster:
     endpoint: "https://objectstore.yourdomain.tld:2222"
     hourlyPath: "latest"
     credentialsSecret: "s3-credentials"
+    # Set to true only as a temporary workaround when the S3 endpoint cert is expired.
+    insecureSkipVerify: false
 
 # VictoriaLogs Cluster Backup (rclone snapshot sync to S3 every 4h).
 # Backs up each vlstorage replica independently under vlogs-cluster-logs/.
@@ -54,6 +58,50 @@ vlBackupCluster:
     bucket: "YOUR_VM_CLUSTER_BACKUP_BUCKET"
     endpoint: "https://objectstore.yourdomain.tld:2222"
     credentialsSecret: "s3-credentials"
+    # Set to true only as a temporary workaround when the S3 endpoint cert is expired.
+    noCheckCertificate: false
+
+# Grafana SQLite DB backup (daily). Consistent online `sqlite3 .backup` of grafana.db
+# uploaded to the same S3 bucket as the VM/VL backups, under a distinct prefix.
+# INDEPENDENT of vmBackup/vlBackup (which cover metrics/logs only). This is the
+# recovery point for org-5 (Cloud Mission) alerting, which is API-owned and lives
+# only in grafana.db — see docs/cloud-mission-alerting-recreate.md.
+# The Job co-locates with the Grafana pod (podAffinity) because the grafana PVC is
+# ReadWriteOnce on Cinder and attached to a single node.
+grafanaBackup:
+  enabled: true
+  # Daily at 01:30 UTC (offset from vmbackup-daily 00:10 to avoid overlap).
+  schedule: "30 1 * * *"
+  # Number of most-recent backups to keep in S3 (filenames sort chronologically).
+  retentionCount: 14
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  # Grafana persistence PVC and DB path within the mounted volume.
+  pvcName: "grafana"
+  dbPath: "/var/lib/grafana/grafana.db"
+  # emptyDir scratch space for the snapshot (must exceed grafana.db size).
+  workDirSizeLimit: "2Gi"
+  # alpine + sqlite + aws-cli installed at runtime. Override with a prebuilt image
+  # (containing sqlite3 + aws CLI) to avoid the runtime apk-add if preferred.
+  image:
+    repository: alpine
+    tag: "3.20"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+  s3:
+    bucket: "YOUR_VM_BACKUP_BUCKET"
+    endpoint: "https://objectstore.yourdomain.tld:2222"
+    # Distinct prefix so it never collides with vm-backups/.
+    prefix: "grafana-db"
+    credentialsSecret: "s3-credentials"
+    region: "us-east-1"
+    # Set to true only as a temporary workaround when the S3 endpoint cert is expired.
+    insecureSkipVerify: false
 
 # Blackbox Exporter (subchart: prometheus-blackbox-exporter).
 # Probes public HTTPS endpoints for availability and TLS certificate validity.
@@ -91,6 +139,34 @@ prometheus-blackbox-exporter:
           tls_config:
             insecure_skip_verify: false
           preferred_ip_protocol: ip4
+
+# SNMP Exporter (chart templates under templates/snmp-exporter/).
+# Serves /snmp for Cumulus switch scrapes (otel-deploy jobs cumulus-snmp-interfaces / cumulus-snmp-lldp).
+# Service name/port must stay snmp-exporter:9116 to match scrape relabel_configs below.
+# Prerequisites: apply Secret snmp-exporter-auth (profile cumulus_v3) from gitignored
+# .local/cumulus-snmp-exporter-auth.yaml (or fill manifests/snmp-exporter-auth.example.yaml).
+# Modules: if_mib (image default, dashboards) + cumulus_lldp (ConfigMap).
+# Optional ifAlias generator input: .local/cumulus-if-mib-generator.yml (not mounted).
+# LLDP job scrapes OK but returns no metrics until LLDP-MIB is enabled on Cumulus.
+snmpExporter:
+  enabled: true
+  fullname: snmp-exporter
+  replicas: 1
+  image:
+    repository: quay.io/prometheus/snmp-exporter
+    tag: v0.26.0
+    pullPolicy: IfNotPresent
+  service:
+    port: 9116
+  auth:
+    secretName: snmp-exporter-auth
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
 
 # Gateway API (Envoy Gateway)
 # The infra cluster migrated away from APISIX Ingress to Gateway API HTTPRoute.
@@ -221,8 +297,13 @@ kube-prometheus-stack:
     # Logs Drilldown, Metrics Drilldown, Traces, Pyroscope are all core apps in
     # Grafana 12.x — do NOT list them in plugins: (GF_INSTALL_PLUGINS) or an
     # external download will shadow the built-in version and break routing.
+    # Pinned to 0.32.0 (confirmed running in production 2026-09-22): the 3
+    # victoria-logs content alerts (obs-logs-oom-panic, obs-logs-volume-canario,
+    # obs-logs-hda-5xx) only work with this plugin's `queryType: stats` query
+    # mode. An unpinned "latest" resolve could silently change/break query
+    # behavior on the next Grafana rollout and take the alerts down with it.
     plugins:
-      - victoriametrics-logs-datasource
+      - victoriametrics-logs-datasource 0.32.0
     # Allow editing and deleting provisioned dashboards (stack and custom).
     # Infra cluster: provision blackbox-infra.json only. Assembly overlay excludes blackbox-infra.json instead.
     k8sDashboardExclude:
@@ -312,8 +393,9 @@ kube-prometheus-stack:
           *:Conversion:Viewer
     additionalDataSources:
       # Victoria Logs for YOUR_ORG org (org 1). URL may be overridden per environment via ArgoCD overlay.
-      # Victoria Metrics for YOUR_ORG is managed by the grafana-org-bootstrap Job (same as mission orgs)
-      # so that temporaryURI applies consistently across all installs.
+      # Victoria Metrics (uid=victoria-metrics, type=prometheus → vmselect) is managed by the
+      # grafana-org-bootstrap Job for all orgs so temporaryURI applies and alert models that
+      # declare type:prometheus work. Do not re-add a file-provisioned VM DS here (provenance lock).
       - name: Victoria Logs
         uid: victoria-logs
         type: victoriametrics-logs-datasource
@@ -597,41 +679,9 @@ otel-deploy:
                   target_label: instance
                 - target_label: __address__
                   replacement: blackbox-exporter:9115
-            # No longer working? Should be coming from cloud as opposed to our direct scrapes
-            - job_name: cumulus-snmp-interfaces
-              metrics_path: /snmp
-              params:
-                module: [if_mib]
-                auth: [cumulus_v3]
-              static_configs:
-                - targets: [192.0.2.10, 192.0.2.11, 192.0.2.12, 192.0.2.13]
-              relabel_configs:
-                - source_labels: [__address__]
-                  target_label: __param_target
-                - source_labels: [__param_target]
-                  target_label: instance
-                - target_label: __address__
-                  replacement: snmp-exporter:9116
-                - source_labels: []
-                  target_label: __metrics_path__
-                  replacement: /snmp
-            - job_name: cumulus-snmp-lldp
-              metrics_path: /snmp
-              params:
-                module: [cumulus_lldp]
-                auth: [cumulus_v3]
-              static_configs:
-                - targets: [192.0.2.10, 192.0.2.11, 192.0.2.12, 192.0.2.13]
-              relabel_configs:
-                - source_labels: [__address__]
-                  target_label: __param_target
-                - source_labels: [__param_target]
-                  target_label: instance
-                - target_label: __address__
-                  replacement: snmp-exporter:9116
-                - source_labels: []
-                  target_label: __metrics_path__
-                  replacement: /snmp
+            # Cumulus SNMP scraping moved to YOUR_OTEL_MASTER_IP OTel relay (UDP/161 not routed to cluster)
+            # cumulus-snmp-interfaces and cumulus-snmp-lldp are now scraped by the relay and
+            # forwarded via OTLP to otel.yourdomain.tld. Targets: 192.0.2.10-183.
 
     processors:
       resource/central-cluster-identity:
@@ -670,6 +720,21 @@ otel-deploy:
           - action: insert
             key: deployment
             from_attribute: k8s.deployment.name
+      # ASM26 log-content alerting fix: some OTLP-forwarded structured logs (e.g. nginx_hda
+      # access logs shipped by an external log forwarder) arrive with rich attributes
+      # (request, status, method, path, ...) but an empty LogRecord.Body. VictoriaLogs then
+      # can't derive _msg and shows "missing _msg field" for every line, which breaks any
+      # LogsQL alert/dashboard built on _msg/text search for that source.
+      # Verified against live VictoriaLogs (2026-09-22): job="nginx_hda" records have no
+      # "message" attribute; the closest single field holding the human-readable line is
+      # "request" (e.g. "GET /path HTTP/2.0"). Only backfills body when it is actually empty,
+      # so well-formed OTLP logs (with body already set) and filelog-tailed container logs
+      # (body = raw log line) are left untouched.
+      transform/ensure-log-body:
+        log_statements:
+          - context: log
+            statements:
+              - set(body, attributes["request"]) where body == nil and attributes["request"] != nil
 
     exporters:
       prometheusremotewrite/victoria-metrics:
@@ -714,7 +779,7 @@ otel-deploy:
           exporters: [otlphttp/victoriametrics]
         logs:
           receivers: [otlp]
-          processors: [attributes/copy-k8s-labels, batch/logs]
+          processors: [transform/ensure-log-body, attributes/copy-k8s-labels, batch/logs]
           exporters: [otlphttp/victorialogs]
 
 otel-daemonset:
@@ -799,6 +864,46 @@ otel-daemonset:
             key: deployment
             from_attribute: k8s.deployment.name
 
+      # k8sattributes overrides the preset-generated config to add yourdomain.tld/customer label extraction.
+      # tag_name uses underscores so the label is queryable in PromQL without quoting:
+      #   k8s_pod_label_yourdomain_tld_customer
+      # The preset (kubernetesAttributes.enabled: true) still provisions ClusterRole/SA access.
+      k8sattributes:
+        passthrough: false
+        extract:
+          metadata:
+            - k8s.pod.name
+            - k8s.pod.uid
+            - k8s.deployment.name
+            - k8s.namespace.name
+            - k8s.node.name
+            - k8s.pod.start_time
+            - k8s.replicaset.name
+            - k8s.replicaset.uid
+            - k8s.daemonset.name
+            - k8s.daemonset.uid
+            - k8s.job.name
+            - k8s.job.uid
+            - k8s.cronjob.name
+            - k8s.statefulset.name
+            - k8s.statefulset.uid
+          labels:
+            # Extracts yourdomain.tld/customer pod label and adds it as resource attribute
+            # k8s_pod_label_yourdomain_tld_customer on all metrics from that pod.
+            - tag_name: k8s_pod_label_yourdomain_tld_customer
+              key: yourdomain.tld/customer
+              from: pod
+        pod_association:
+          - sources:
+              - from: resource_attribute
+                name: k8s.pod.uid
+          - sources:
+              - from: resource_attribute
+                name: k8s.pod.ip
+          - sources:
+              - from: connection
+                name: ip
+
       batch/logs:
         send_batch_size: 100
         timeout: 2s
@@ -806,6 +911,16 @@ otel-daemonset:
       resourcedetection/system:
         detectors: [system]
         override: false
+
+      # Same body backfill as otel-deploy (see comment there). Kept here too for defense in
+      # depth in case this daemonset ever receives OTLP logs directly on its otlp receiver
+      # without going through the central gateway; it is a no-op for filelog-tailed container
+      # logs, whose body is already the raw log line.
+      transform/ensure-log-body:
+        log_statements:
+          - context: log
+            statements:
+              - set(body, attributes["request"]) where body == nil and attributes["request"] != nil
 
     exporters:
       debug:
@@ -824,8 +939,17 @@ otel-daemonset:
     service:
       pipelines:
         logs:
-          receivers: [otlp]
-          processors: [attributes/copy-k8s-labels, batch/logs]
+          # NOTE (ASM26 investigation, 2026-09-22): `filelog` is NOT missing from this list by
+          # accident-turned-bug — it is added automatically by the opentelemetry-collector chart's
+          # `presets.logsCollection` (enabled above) via a post-merge append+uniq step in
+          # `applyLogsCollectionConfig`, regardless of what is written here. Verified both with
+          # `helm template` and by reading the live `opentelemetry-daemonset-agent` ConfigMap in
+          # the Assembly cluster: `service.pipelines.logs.receivers` already renders as
+          # `[otlp, filelog]` today. Listed explicitly here only for parity/clarity with
+          # observability-edge's values.yaml and to document intent if the preset is ever
+          # disabled; this is NOT a functional fix.
+          receivers: [otlp, filelog]
+          processors: [transform/ensure-log-body, attributes/copy-k8s-labels, batch/logs]
           exporters: [otlphttp/victorialogs]
         metrics:
           receivers: [kubeletstats, hostmetrics]

@@ -1,0 +1,141 @@
+{{- if .Values.grafanaBackup.enabled }}
+# Daily consistent backup of Grafana's SQLite DB (grafana.db) to S3.
+#
+# Why this exists (independent of vmBackup/vlBackup which only cover metrics/logs):
+#   org-5 "Cloud Mission" alerting (13 switch rules, the cloud-mission-teams
+#   contact point + Adaptive/Teams template, and notification policies) is
+#   API-owned (provenance=api) and lives ONLY inside grafana.db. If the PVC is
+#   lost, that config is gone. This CronJob is its recovery point.
+#   Recreate procedure: docs/cloud-mission/cloud-mission-alerting-recreate.md
+#
+# Consistency: Grafana runs SQLite in WAL mode, so a raw file copy is unsafe.
+#   We run SQLite's online backup API (`.backup`) against the LIVE database from
+#   a second connection — the documented, writer-safe way to get a consistent
+#   snapshot. The snapshot is written to an emptyDir (NOT the 5Gi PVC).
+#
+# Scheduling: the grafana PVC is ReadWriteOnce on Cinder (block, single-node
+#   attach). The Job MUST land on the same node as the Grafana pod, hence the
+#   podAffinity below. Multiple pods on one node may share an RWO volume.
+#
+# Privileges: runs as root so it can (a) apk-add sqlite/aws-cli and (b) open the
+#   root-readable WAL index (-shm) of a db owned by uid 472. It only reads the
+#   source and writes the snapshot to emptyDir; it never creates files on the PVC.
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: grafana-db-backup
+  namespace: {{ .Values.namespace | default "observability" }}
+  labels:
+    app.kubernetes.io/name: grafana-db-backup
+    app.kubernetes.io/component: backup
+spec:
+  schedule: {{ .Values.grafanaBackup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: {{ .Values.grafanaBackup.successfulJobsHistoryLimit | default 3 }}
+  failedJobsHistoryLimit: {{ .Values.grafanaBackup.failedJobsHistoryLimit | default 3 }}
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: grafana-db-backup
+            app.kubernetes.io/component: backup
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsUser: 0
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: grafana
+                      app.kubernetes.io/instance: {{ .Release.Name }}
+                  topologyKey: kubernetes.io/hostname
+          volumes:
+            - name: grafana-storage
+              persistentVolumeClaim:
+                claimName: {{ .Values.grafanaBackup.pvcName | default "grafana" }}
+            - name: work
+              emptyDir:
+                sizeLimit: {{ .Values.grafanaBackup.workDirSizeLimit | default "2Gi" }}
+          containers:
+            - name: grafana-db-backup
+              image: {{ .Values.grafanaBackup.image.repository }}:{{ .Values.grafanaBackup.image.tag }}
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  echo "[grafana-db-backup] installing tools..."
+                  apk add --no-cache sqlite aws-cli ca-certificates >/dev/null
+
+                  SRC="{{ .Values.grafanaBackup.dbPath | default "/var/lib/grafana/grafana.db" }}"
+                  BUCKET="{{ .Values.grafanaBackup.s3.bucket }}"
+                  PREFIX="{{ .Values.grafanaBackup.s3.prefix | default "grafana-db" }}"
+                  ENDPOINT="{{ .Values.grafanaBackup.s3.endpoint }}"
+                  KEEP="{{ .Values.grafanaBackup.retentionCount | default 14 }}"
+                  TS="$(date -u +%Y%m%d-%H%M%S)"
+                  OUT="/work/grafana-${TS}.db"
+
+                  aws configure set default.s3.addressing_style path
+                  {{- if .Values.grafanaBackup.s3.insecureSkipVerify }}
+                  TLSFLAG="--no-verify-ssl"
+                  {{- else }}
+                  TLSFLAG=""
+                  {{- end }}
+
+                  echo "[grafana-db-backup] creating consistent online backup of ${SRC}..."
+                  sqlite3 "${SRC}" ".timeout 60000" ".backup '${OUT}'"
+
+                  echo "[grafana-db-backup] verifying integrity..."
+                  RES="$(sqlite3 "${OUT}" 'PRAGMA integrity_check;')"
+                  if [ "${RES}" != "ok" ]; then
+                    echo "[grafana-db-backup] integrity_check FAILED: ${RES}" >&2
+                    exit 1
+                  fi
+
+                  gzip -9 "${OUT}"
+                  DEST="s3://${BUCKET}/${PREFIX}/grafana-${TS}.db.gz"
+                  echo "[grafana-db-backup] uploading ${DEST}..."
+                  aws --endpoint-url "${ENDPOINT}" ${TLSFLAG} s3 cp "${OUT}.gz" "${DEST}"
+
+                  echo "[grafana-db-backup] applying retention (keep newest ${KEEP})..."
+                  KEYS="$(aws --endpoint-url "${ENDPOINT}" ${TLSFLAG} s3api list-objects-v2 \
+                    --bucket "${BUCKET}" --prefix "${PREFIX}/" \
+                    --query 'sort_by(Contents,&Key)[].Key' --output text 2>/dev/null | tr '\t' '\n' | sed '/^$/d' | sed '/^None$/d')"
+                  TOTAL="$(printf '%s\n' "${KEYS}" | sed '/^$/d' | wc -l | tr -d ' ')"
+                  DEL=$((TOTAL - KEEP))
+                  if [ "${DEL}" -gt 0 ]; then
+                    printf '%s\n' "${KEYS}" | sed '/^$/d' | head -n "${DEL}" | while read -r K; do
+                      [ -n "${K}" ] || continue
+                      echo "[grafana-db-backup] deleting old backup ${K}"
+                      aws --endpoint-url "${ENDPOINT}" ${TLSFLAG} s3 rm "s3://${BUCKET}/${K}"
+                    done
+                  fi
+                  echo "[grafana-db-backup] done."
+              env:
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.grafanaBackup.s3.credentialsSecret }}
+                      key: key
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.grafanaBackup.s3.credentialsSecret }}
+                      key: secret
+                - name: AWS_DEFAULT_REGION
+                  value: {{ .Values.grafanaBackup.s3.region | default "us-east-1" | quote }}
+                - name: AWS_EC2_METADATA_DISABLED
+                  value: "true"
+              resources:
+                {{- toYaml (.Values.grafanaBackup.resources | default dict) | nindent 16 }}
+              volumeMounts:
+                - name: grafana-storage
+                  mountPath: /var/lib/grafana
+                - name: work
+                  mountPath: /work
+{{- end }}

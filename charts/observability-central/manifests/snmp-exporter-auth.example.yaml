@@ -1,0 +1,50 @@
+# Example only — do not commit real credentials.
+# Ops: apply the filled Secret from the private path (gitignored):
+#   .local/cumulus-snmp-exporter-auth.yaml
+#   kubectl apply -f .local/cumulus-snmp-exporter-auth.yaml -n observability
+#
+# Or copy this file, fill stringData, apply — never commit the filled copy.
+#
+# Required when snmpExporter.enabled=true (default). The Deployment mounts this Secret as
+# /etc/snmp_exporter/auth/auth.yaml and merges it with the image default snmp.yml + chart modules.
+#
+# Scrape jobs in values.yaml (otel-deploy) use:
+#   params.auth: [cumulus_v3]
+#   params.module: [if_mib] | [cumulus_lldp]
+#   target Service: snmp-exporter:9116
+#
+# Primary working path on Cumulus (192.0.2.10–183): SNMPv3 authPriv (profile cumulus_v3).
+# v2c communities were attempted but are not the operational primary.
+#
+# Verification (interfaces only — LLDP MIB is empty until enabled on switches):
+# 1. kubectl get secret snmp-exporter-auth -n observability
+# 2. helm upgrade / Argo sync observability-central
+# 3. kubectl rollout status deploy/snmp-exporter -n observability
+# 4. In Grafana Explore (Victoria Metrics), org Cloud:
+#      up{job="cumulus-snmp-interfaces"}
+#      ifOperStatus{job="cumulus-snmp-interfaces"}
+#      ifAdminStatus{job="cumulus-snmp-interfaces"}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: snmp-exporter-auth
+  namespace: observability
+type: Opaque
+stringData:
+  # Key name must be auth.yaml (mounted path used by Deployment args).
+  auth.yaml: |
+    auths:
+      cumulus_v3:
+        # --- Primary: SNMPv3 authPriv (proven on Cumulus) ---
+        version: 3
+        security_level: authPriv
+        username: "REPLACE_WITH_SNMP_V3_USER"
+        password: "REPLACE_WITH_SNMP_V3_AUTH_PASSWORD"
+        auth_protocol: SHA
+        priv_protocol: AES
+        priv_password: "REPLACE_WITH_SNMP_V3_PRIV_PASSWORD"
+
+        # --- Fallback only: SNMPv2c community (remove SNMPv3 fields if used) ---
+        # version: 2
+        # community: "REPLACE_WITH_CUMULUS_SNMP_COMMUNITY"

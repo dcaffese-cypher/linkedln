@@ -1,0 +1,85 @@
+{{- if .Values.snmpExporter.enabled }}
+# Modules overlay for snmp-exporter (runtime snmp.yml format).
+# if_mib comes from the image default at /etc/snmp_exporter/snmp.yml (used by dashboards).
+# Auth profile cumulus_v3 is mounted from Secret (see manifests/snmp-exporter-auth.example.yaml;
+# real credentials: .local/cumulus-snmp-exporter-auth.yaml — gitignored).
+# Optional generator input for ifAlias enrichment: .local/cumulus-if-mib-generator.yml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: snmp-exporter-modules
+  namespace: {{ .Values.namespace | default "observability" }}
+  labels:
+    app.kubernetes.io/name: snmp-exporter
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: snmp-exporter
+    app.kubernetes.io/part-of: observability-central
+data:
+  modules.yaml: |
+    modules:
+      # LLDP-MIB walk for Cumulus (scrape job cumulus-snmp-lldp).
+      # As of last validation, agents return "No Such Object" for 1.0.8802.1.1.2 and
+      # snmp_scrape_pdus_returned=0 — enable LLDP-MIB on switches before expecting metrics.
+      cumulus_lldp:
+        walk:
+          - 1.0.8802.1.1.2
+        metrics:
+          - name: lldpLocPortId
+            oid: 1.0.8802.1.1.2.1.3.7.1.3
+            type: DisplayString
+            help: The string value used to identify the port component associated with this port - 1.0.8802.1.1.2.1.3.7.1.3
+            indexes:
+              - labelname: lldpLocPortNum
+                type: gauge
+          - name: lldpLocPortDesc
+            oid: 1.0.8802.1.1.2.1.3.7.1.4
+            type: DisplayString
+            help: The string value used to identify the port description associated with this port - 1.0.8802.1.1.2.1.3.7.1.4
+            indexes:
+              - labelname: lldpLocPortNum
+                type: gauge
+          - name: lldpRemChassisIdSubtype
+            oid: 1.0.8802.1.1.2.1.4.1.1.4
+            type: gauge
+            help: The type of encoding used to identify the chassis associated with the remote system - 1.0.8802.1.1.2.1.4.1.1.4
+            indexes:
+              - labelname: lldpRemTimeMark
+                type: gauge
+              - labelname: lldpRemLocalPortNum
+                type: gauge
+              - labelname: lldpRemIndex
+                type: gauge
+          - name: lldpRemPortId
+            oid: 1.0.8802.1.1.2.1.4.1.1.7
+            type: OctetString
+            help: The string value used to identify the port component of the remote system - 1.0.8802.1.1.2.1.4.1.1.7
+            indexes:
+              - labelname: lldpRemTimeMark
+                type: gauge
+              - labelname: lldpRemLocalPortNum
+                type: gauge
+              - labelname: lldpRemIndex
+                type: gauge
+          - name: lldpRemSysName
+            oid: 1.0.8802.1.1.2.1.4.1.1.9
+            type: DisplayString
+            help: The string value used to identify the system name of the remote system - 1.0.8802.1.1.2.1.4.1.1.9
+            indexes:
+              - labelname: lldpRemTimeMark
+                type: gauge
+              - labelname: lldpRemLocalPortNum
+                type: gauge
+              - labelname: lldpRemIndex
+                type: gauge
+          - name: lldpRemSysDesc
+            oid: 1.0.8802.1.1.2.1.4.1.1.10
+            type: DisplayString
+            help: The string value used to identify the system description of the remote system - 1.0.8802.1.1.2.1.4.1.1.10
+            indexes:
+              - labelname: lldpRemTimeMark
+                type: gauge
+              - labelname: lldpRemLocalPortNum
+                type: gauge
+              - labelname: lldpRemIndex
+                type: gauge
+{{- end }}

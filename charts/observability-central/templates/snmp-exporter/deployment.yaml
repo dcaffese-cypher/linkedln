@@ -1,0 +1,86 @@
+{{- if .Values.snmpExporter.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.snmpExporter.fullname | default "snmp-exporter" }}
+  namespace: {{ .Values.namespace | default "observability" }}
+  labels:
+    app.kubernetes.io/name: snmp-exporter
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: snmp-exporter
+    app.kubernetes.io/part-of: observability-central
+spec:
+  replicas: {{ .Values.snmpExporter.replicas | default 1 }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: snmp-exporter
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: snmp-exporter
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: snmp-exporter
+        app.kubernetes.io/part-of: observability-central
+      annotations:
+        checksum/modules: {{ include (print $.Template.BasePath "/snmp-exporter/configmap.yaml") . | sha256sum }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+        - name: snmp-exporter
+          image: "{{ .Values.snmpExporter.image.repository }}:{{ .Values.snmpExporter.image.tag }}"
+          imagePullPolicy: {{ .Values.snmpExporter.image.pullPolicy | default "IfNotPresent" }}
+          args:
+            # Default image config provides module if_mib (and stock auths).
+            - --config.file=/etc/snmp_exporter/snmp.yml
+            # Chart ConfigMap: cumulus_lldp module.
+            - --config.file=/etc/snmp_exporter/config/modules.yaml
+            # Ops-managed Secret: auth profile cumulus_v3 (required; SNMPv3).
+            - --config.file=/etc/snmp_exporter/auth/auth.yaml
+          ports:
+            - name: http
+              containerPort: 9116
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /-/healthy
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /-/healthy
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.snmpExporter.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: modules
+              mountPath: /etc/snmp_exporter/config
+              readOnly: true
+            - name: auth
+              mountPath: /etc/snmp_exporter/auth
+              readOnly: true
+      volumes:
+        - name: modules
+          configMap:
+            name: snmp-exporter-modules
+        - name: auth
+          secret:
+            secretName: {{ .Values.snmpExporter.auth.secretName | default "snmp-exporter-auth" }}
+{{- end }}

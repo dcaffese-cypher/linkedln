@@ -2,7 +2,7 @@ apiVersion: v2
 name: observability-central
 description: Central observability using community charts (kube-prometheus-stack + VictoriaMetrics/VictoriaLogs) + OTel Collector. Replaces observability-master custom chart.
 type: application
-version: 0.2.0
+version: 0.2.1
 appVersion: "1.0"
 keywords:
   - observability

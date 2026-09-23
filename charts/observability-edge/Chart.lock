@@ -8,5 +8,8 @@ dependencies:
 - name: opentelemetry-collector
   repository: https://open-telemetry.github.io/opentelemetry-helm-charts
   version: 0.147.1
-digest: sha256:cdb20a7d4d815da70ec6d53e697b1107860c5911f3188ddf7b313aa467a852fc
-generated: "2026-06-08T15:13:46.888843601+02:00"
+- name: prometheus-blackbox-exporter
+  repository: https://prometheus-community.github.io/helm-charts
+  version: 9.1.0
+digest: sha256:5f6edbb31f4d6ebfef3404f56c12588ba3f83048135d48055bcc5fdcc3b3799c
+generated: "2026-09-01T16:16:04.089583036+02:00"

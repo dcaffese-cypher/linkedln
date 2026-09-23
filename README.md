@@ -10,7 +10,7 @@ Same layout we use in production: Helm charts for a **central hub**, Ansible for
 | **`playbooks/otel-agent`** | Ansible: OTel agents on Linux VMs and remote K8s |
 | **`gitops/`** | Sample Argo CD Application + TLS manifests |
 | **`docs/`** | Architecture, multi-cluster, runbooks |
-| **`scripts/`** | Lab install helpers |
+| **`scripts/`** | Lab install helpers + `generate-blackbox-targets.py` |
 
 **Logs:** OTLP → **Victoria Logs** (Kubernetes). Agents only need the OTLP URL.
 
@@ -107,6 +107,8 @@ Replace tokens before real production: **[PLACEHOLDERS.md](PLACEHOLDERS.md)**.
 | Chart details | [charts/observability-central/README.md](charts/observability-central/README.md) |
 | Operations | [RUNBOOK.md](RUNBOOK.md) · [docs/](docs/README.md) |
 | Cloud team (OTLP only) | [docs/multi-cluster/otel-endpoint-cloud-team.md](docs/multi-cluster/otel-endpoint-cloud-team.md) |
+| Victoria Logs alerts | [docs/operations/logs/victoria-logs-alerting.md](docs/operations/logs/victoria-logs-alerting.md) |
+| HTTPRoute probes | [docs/operations/runbooks/runbook-httproute-probe-failed.md](docs/operations/runbooks/runbook-httproute-probe-failed.md) |
 
 ---
 

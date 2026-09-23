@@ -28,3 +28,10 @@ python3 scripts/sanitize-for-public.py .
 ```
 
 Never commit live `inventory.ini`, kubeconfigs, OAuth secrets, or TLS keys.
+
+## Newer stack knobs
+
+- `snmp-exporter-auth` Secret (see `charts/observability-central/manifests/snmp-exporter-auth.example.yaml`) when `snmpExporter.enabled=true`
+- S3 credentials for `grafanaBackup` / `vmBackup` / `vlBackup` (Secret `s3-credentials`)
+- Edge HTTPRoute probes: `scripts/generate-blackbox-targets.py` → `charts/observability-edge/values-blackbox-targets-*.yaml`
+

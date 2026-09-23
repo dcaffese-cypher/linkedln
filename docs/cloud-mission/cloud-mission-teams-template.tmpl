@@ -1,0 +1,46 @@
+{{/*
+  Cloud Mission (Grafana org 5) Teams notification template.
+
+  org-5 Cloud alerting is API-owned; applied via the provisioning API, NOT file
+  provisioning. File-provisioning an api-owned resource CrashLoops Grafana 12
+  (api -> file provenance conflict). See cloud-mission-alerting-recreate.md.
+
+  Mechanism: the `cloud-mission-teams` contact point uses the NATIVE `teams`
+  integration type (Grafana 12 posts a Power Automate-compatible Adaptive Card
+  envelope automatically). Only the title/message TEXT is templated. This is the
+  exact same format the Assembly Mission channel uses (org 1 & 2), reproduced for
+  visual parity. Assembly's file-provisioned templates live in:
+    charts/observability-central/config/grafana/provisioning/alerting/notification-templates.yml
+
+  For org 5 these two bodies are applied INLINE in the contact point settings
+  (settings.title / settings.message) because message-template resources are not
+  file-provisioned to org 5. The rendered output is identical to Assembly.
+
+  NOTE: emoji below are literal (fire / check). This is safe for native-`teams`
+  message templates. It is NOT safe inside a `webhook` Custom Payload template,
+  where non-BMP emoji must be produced with `printf "%c" <codepoint>`.
+*/}}
+
+{{ define "teams.title" -}}
+[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}
+{{- end }}
+
+{{ define "teams.message" -}}
+{{ range .Alerts -}}
+{{ if eq .Status "firing" }}🔥 FIRING{{ else }}✅ RESOLVED{{ end }}: {{ .Labels.alertname }}
+{{ with .Annotations.summary }}{{ . }}
+{{ end -}}
+{{- with .Annotations.description }}{{ . }}
+{{ end -}}
+{{- with .Labels.cluster }}cluster: {{ . }}
+{{ end -}}
+{{- with .Labels.namespace }}namespace: {{ . }}
+{{ end -}}
+{{- with .Labels.pod }}pod: {{ . }}
+{{ end -}}
+{{- with .Labels.severity }}severity: {{ . }}
+{{ end -}}
+{{- with .Labels.team }}team: {{ . }}
+{{ end }}
+{{ end -}}
+{{- end }}

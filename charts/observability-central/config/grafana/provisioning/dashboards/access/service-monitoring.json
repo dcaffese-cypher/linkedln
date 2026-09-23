@@ -33,7 +33,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "### Service e2e metrics not ingested (BLOCKED)\n\nThis dashboard expects:\n\n- `app_e2e_last_result{environment,service_name}`\n- `app_e2e_last_success_timestamp{environment}`\n- `app_e2e_test_duration_seconds{environment}`\n\nwith `service_name` in `{stac,openeo,jupyterhub-example,jupyterhub-eopf,openstack,s2-datacube}` (panels hard-code `environment=\"dev\"`).\n\n**Victoria Metrics has 0 `app_e2e_*` series.** Datasource UID was also `default` (fixed below \u2192 `victoria-metrics`); that alone cannot populate panels without the exporter.\n\n**Ask your Access / app team:** migrate the multi-service e2e job that used to push these metrics (old infra Prometheus / pushgateway) to OTLP \u2192 `https://otel.yourdomain.tld`.\n",
+        "content": "### Service e2e metrics not ingested (BLOCKED)\n\nThis dashboard expects:\n\n- `org_e2e_last_result{environment,service_name}`\n- `org_e2e_last_success_timestamp{environment}`\n- `org_e2e_test_duration_seconds{environment}`\n\nwith `service_name` in `{stac,openeo,jupyterhub-org,jupyterhub-eopf,openstack,s2-datacube}` (panels hard-code `environment=\"dev\"`).\n\n**Victoria Metrics has 0 `org_e2e_*` series.** Datasource UID was also `default` (fixed below \u2192 `victoria-metrics`); that alone cannot populate panels without the exporter.\n\n**Ask for Access / platform-admin:** migrate the multi-service e2e job that used to push these metrics (old infra Prometheus / pushgateway) to OTLP \u2192 `https://otel.yourdomain.tld`.\n",
         "code": {
           "language": "markdown",
           "showLineNumbers": false,
@@ -96,7 +96,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "app_e2e_last_result{environment=\"dev\"}",
+          "expr": "org_e2e_last_result{environment=\"dev\"}",
           "legendFormat": "{{service.name}}",
           "range": true,
           "refId": "A"
@@ -176,7 +176,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "app_e2e_last_result{environment=\"dev\"}",
+          "expr": "org_e2e_last_result{environment=\"dev\"}",
           "legendFormat": "{{service.name}}",
           "range": true,
           "refId": "A"
@@ -245,7 +245,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "(time() - app_e2e_last_success_timestamp{environment=\"dev\"}) / 60",
+          "expr": "(time() - org_e2e_last_success_timestamp{environment=\"dev\"}) / 60",
           "legendFormat": "{{service.name}}",
           "range": true,
           "refId": "A"
@@ -314,7 +314,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "app_e2e_test_duration_seconds{environment=\"dev\"}",
+          "expr": "org_e2e_test_duration_seconds{environment=\"dev\"}",
           "legendFormat": "{{service.name}}",
           "range": true,
           "refId": "A"
@@ -383,7 +383,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "avg_over_time(app_e2e_last_result{environment=\"dev\"}[3h]) * 100",
+          "expr": "avg_over_time(org_e2e_last_result{environment=\"dev\"}[3h]) * 100",
           "legendFormat": "{{service.name}}",
           "range": true,
           "refId": "A"
@@ -478,7 +478,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "avg_over_time(app_e2e_last_result{environment=\"dev\", service_name=\"stac\"}[3h]) * 100",
+          "expr": "avg_over_time(org_e2e_last_result{environment=\"dev\", service_name=\"stac\"}[3h]) * 100",
           "legendFormat": "stac",
           "range": true,
           "refId": "A"
@@ -573,7 +573,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "avg_over_time(app_e2e_last_result{environment=\"dev\", service_name=\"openeo\"}[3h]) * 100",
+          "expr": "avg_over_time(org_e2e_last_result{environment=\"dev\", service_name=\"openeo\"}[3h]) * 100",
           "legendFormat": "openeo",
           "range": true,
           "refId": "A"
@@ -668,8 +668,8 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "avg_over_time(app_e2e_last_result{environment=\"dev\", service_name=\"jupyterhub-example\"}[3h]) * 100",
-          "legendFormat": "jupyterhub-example",
+          "expr": "avg_over_time(org_e2e_last_result{environment=\"dev\", service_name=\"jupyterhub-org\"}[3h]) * 100",
+          "legendFormat": "jupyterhub-org",
           "range": true,
           "refId": "A"
         }
@@ -763,7 +763,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "avg_over_time(app_e2e_last_result{environment=\"dev\", service_name=\"jupyterhub-eopf\"}[3h]) * 100",
+          "expr": "avg_over_time(org_e2e_last_result{environment=\"dev\", service_name=\"jupyterhub-eopf\"}[3h]) * 100",
           "legendFormat": "jupyterhub-eopf",
           "range": true,
           "refId": "A"
@@ -858,7 +858,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "avg_over_time(app_e2e_last_result{environment=\"dev\", service_name=\"openstack\"}[3h]) * 100",
+          "expr": "avg_over_time(org_e2e_last_result{environment=\"dev\", service_name=\"openstack\"}[3h]) * 100",
           "legendFormat": "openstack",
           "range": true,
           "refId": "A"
@@ -953,7 +953,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "avg_over_time(app_e2e_last_result{environment=\"dev\", service_name=\"s2-datacube\"}[3h]) * 100",
+          "expr": "avg_over_time(org_e2e_last_result{environment=\"dev\", service_name=\"s2-datacube\"}[3h]) * 100",
           "legendFormat": "s2-datacube",
           "range": true,
           "refId": "A"
@@ -979,7 +979,7 @@
   "timepicker": {},
   "timezone": "browser",
   "title": "Service Monitoring",
-  "uid": "app-e2e-monitoring",
+  "uid": "org-e2e-monitoring",
   "version": 1,
-  "description": "\n\nBLOCKED: app_e2e_* metrics not present in Victoria Metrics; datasource retargeted to victoria-metrics (YOUR-TICKET)."
+  "description": "\n\nBLOCKED: org_e2e_* metrics not present in Victoria Metrics; datasource retargeted to victoria-metrics (ACM26-288)."
 }

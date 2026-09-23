@@ -10,6 +10,11 @@ apiVersion: 1
 #     - orgId: 1
 #       uid: obsdefault
 
+deleteContactPoints:
+  # Duplicate Assembly-org contact point (same name as assembly-teams-example-org2).
+  - orgId: 2
+    uid: cfre41o4l6gw0d
+
 contactPoints:
   # YOUR_ORG org (1) — Assembly Teams channel via Power Automate
   - orgId: 1
@@ -37,16 +42,21 @@ contactPoints:
           message: '{{ template "teams.message" . }}'
         name: assembly-teams-example
 
-  # Access org (3) — Access Teams channel via Power Automate.
-  # Webhook also applied live via Grafana API (uid may differ until next provision sync).
-  # If rotating the webhook, update here AND the live contact point in org Access.
+  # Access org (3) — Access Mission Teams channel via Power Automate (cu/26).
+  # Must not use Cloud Mission (cu/29) or Assembly Mission (cu/13).
   - orgId: 3
     name: access-teams-example
     receivers:
       - uid: access-teams-example
         type: teams
         settings:
-          url: "https://defaultf2ae2753a73a421e8bb101533753b7.91.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/21/workflows/7285494fd8914881bb7db6c856615c75/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=DqB2fN3rttuqW1rJSW_O44votjK3zzyKWqJk9hFObfs"
+          url: "https://defaultf2ae2753a73a421e8bb101533753b7.91.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/26/workflows/ec3f2c6a56504e3b90f60d680bba756a/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=Vewo2YK1PreNJ-2pZd6q2FfD3nX8iB4ekJwyrnuH0lU"
           title: '{{ template "teams.title" . }}'
           message: '{{ template "teams.message" . }}'
         name: access-teams-example
+
+  # Org 5 Cloud / cloud-mission-teams (UIDs ffx17sckda41sb, ffx17m10i9wqof) were
+  # created via Grafana UI/API (provenance=api). Listing them here CrashLoops
+  # Grafana 12 with "cannot change provenance from 'api' to 'file'". Leave them
+  # API-owned in the DB; org 5 Network Switches already target cloud-mission-teams
+  # (cu/29). Do not add those UIDs to this file.

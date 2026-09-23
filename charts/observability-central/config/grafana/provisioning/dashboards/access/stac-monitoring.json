@@ -15,7 +15,7 @@
       }
     ]
   },
-  "description": "Availability, functional correctness and performance monitoring for the YOUR_ORG STAC API\n\nBLOCKED: app_e2e_* metrics not present in Victoria Metrics (YOUR-TICKET).",
+  "description": "Availability, functional correctness and performance monitoring for the YOUR_ORG STAC API\n\nBLOCKED: org_e2e_* metrics not present in Victoria Metrics (ACM26-288).",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -34,7 +34,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "### STAC e2e metrics not ingested (BLOCKED)\n\nThis dashboard expects Prometheus metrics from the **Access STAC e2e / Playwright / k6 pipeline**, e.g.:\n\n- `app_e2e_probe_success{env,collection,probe}`\n- `app_e2e_probe_duration_seconds`, `app_e2e_probe_last_run_timestamp`\n- `app_e2e_browser_reachable`\n- `app_e2e_functional_*`, `app_e2e_perf_*` (k6)\n\n**Victoria Metrics currently has 0 series matching `app_e2e_*`.** Access org only receives HDA hostmetrics + nginx (`team=access`, `service.name=hda`).\n\n**Do not remap these panels to HDA nginx metrics** \u2014 wrong signal.\n\n**Ask your Access / app team:** point the existing e2e exporter (or OTel) at `https://otel.yourdomain.tld` so these metric names land in central VM. Until then Environment stays empty and panels show No data.\n",
+        "content": "### STAC e2e metrics not ingested (BLOCKED)\n\nThis dashboard expects Prometheus metrics from the **Access STAC e2e / Playwright / k6 pipeline**, e.g.:\n\n- `org_e2e_probe_success{env,collection,probe}`\n- `org_e2e_probe_duration_seconds`, `org_e2e_probe_last_run_timestamp`\n- `org_e2e_browser_reachable`\n- `org_e2e_functional_*`, `org_e2e_perf_*` (k6)\n\n**Victoria Metrics currently has 0 series matching `org_e2e_*`.** Access org only receives HDA hostmetrics + nginx (`team=access`, `service.name=hda`).\n\n**Do not remap these panels to HDA nginx metrics** \u2014 wrong signal.\n\n**Ask for Access / platform-admin:** point the existing e2e exporter (or OTel) at `https://otel.yourdomain.tld` so these metric names land in central VM. Until then Environment stays empty and panels show No data.\n",
         "code": {
           "language": "markdown",
           "showLineNumbers": false,
@@ -120,7 +120,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "avg(last_over_time(app_e2e_probe_success{env=\"$env\", collection=~\"$collection\"}[8h]))",
+          "expr": "avg(last_over_time(org_e2e_probe_success{env=\"$env\", collection=~\"$collection\"}[8h]))",
           "instant": true,
           "legendFormat": "success",
           "refId": "A"
@@ -216,7 +216,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "min by (probe) (last_over_time(app_e2e_probe_success{env=\"$env\", collection=~\"$collection\"}[8h]))",
+          "expr": "min by (probe) (last_over_time(org_e2e_probe_success{env=\"$env\", collection=~\"$collection\"}[8h]))",
           "legendFormat": "{{probe}}",
           "range": true,
           "refId": "A"
@@ -278,7 +278,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "max(last_over_time(app_e2e_probe_last_run_timestamp{env=\"$env\"}[8h])) * 1000",
+          "expr": "max(last_over_time(org_e2e_probe_last_run_timestamp{env=\"$env\"}[8h])) * 1000",
           "instant": true,
           "legendFormat": "last run",
           "refId": "A"
@@ -351,7 +351,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "avg(\r\n  avg_over_time(\r\n    app_e2e_probe_success{\r\n      env=\"$env\",\r\n      collection=~\"$collection\",\r\n      probe!=\"asset_fetch\"\r\n    }[24h]\r\n  )\r\n) * 100",
+          "expr": "avg(\r\n  avg_over_time(\r\n    org_e2e_probe_success{\r\n      env=\"$env\",\r\n      collection=~\"$collection\",\r\n      probe!=\"asset_fetch\"\r\n    }[24h]\r\n  )\r\n) * 100",
           "instant": true,
           "legendFormat": "uptime",
           "refId": "A"
@@ -494,7 +494,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "min by (collection) (last_over_time(app_e2e_probe_success{env=\"$env\", collection=~\"$collection\"}[8h]))",
+          "expr": "min by (collection) (last_over_time(org_e2e_probe_success{env=\"$env\", collection=~\"$collection\"}[8h]))",
           "instant": true,
           "legendFormat": "{{collection}}",
           "refId": "A"
@@ -587,7 +587,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "last_over_time(app_e2e_browser_reachable{env=\"$env\"}[8h])",
+          "expr": "last_over_time(org_e2e_browser_reachable{env=\"$env\"}[8h])",
           "instant": true,
           "legendFormat": "browser",
           "refId": "A"
@@ -722,7 +722,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "last_over_time(app_e2e_probe_success{env=\"$env\", collection=~\"$collection\"}[8h]) == 0",
+          "expr": "last_over_time(org_e2e_probe_success{env=\"$env\", collection=~\"$collection\"}[8h]) == 0",
           "instant": true,
           "legendFormat": "{{collection}} \u2014 {{probe}}",
           "refId": "A"
@@ -854,7 +854,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "min by (env) (\r\n  last_over_time(\r\n    app_e2e_probe_success{\r\n      env=\"$env\",\r\n      collection=~\"$collection\",\r\n      probe!=\"asset_fetch\"\r\n    }[5h]\r\n  )\r\n)",
+          "expr": "min by (env) (\r\n  last_over_time(\r\n    org_e2e_probe_success{\r\n      env=\"$env\",\r\n      collection=~\"$collection\",\r\n      probe!=\"asset_fetch\"\r\n    }[5h]\r\n  )\r\n)",
           "legendFormat": "{{env}}",
           "range": true,
           "refId": "A"
@@ -955,7 +955,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "avg by (probe) (last_over_time(app_e2e_probe_duration_seconds{env=\"$env\", collection=~\"$collection\"}[8h]))",
+          "expr": "avg by (probe) (last_over_time(org_e2e_probe_duration_seconds{env=\"$env\", collection=~\"$collection\"}[8h]))",
           "legendFormat": "{{probe}}",
           "range": true,
           "refId": "A"
@@ -1030,7 +1030,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "max(last_over_time(app_e2e_functional_last_run_timestamp[25h])) * 1000",
+          "expr": "max(last_over_time(org_e2e_functional_last_run_timestamp[25h])) * 1000",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
@@ -1103,7 +1103,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "avg(last_over_time(app_e2e_functional_success[25h]))",
+          "expr": "avg(last_over_time(org_e2e_functional_success[25h]))",
           "instant": true,
           "legendFormat": "pass rate",
           "refId": "A"
@@ -1307,7 +1307,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "last_over_time(app_e2e_functional_success[25h])",
+          "expr": "last_over_time(org_e2e_functional_success[25h])",
           "instant": true,
           "legendFormat": "{{test}}",
           "refId": "A"
@@ -1340,7 +1340,7 @@
               "Time": 0,
               "__name__": 1,
               "env": 2,
-              "app_e2e_functional_success": 5,
+              "org_e2e_functional_success": 5,
               "service": 3,
               "test": 4
             },
@@ -1437,7 +1437,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "last_over_time(app_e2e_functional_duration_seconds[25h])",
+          "expr": "last_over_time(org_e2e_functional_duration_seconds[25h])",
           "instant": true,
           "legendFormat": "{{test}}",
           "refId": "A"
@@ -1537,7 +1537,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "max(last_over_time(app_e2e_perf_last_run_timestamp{env=\"$env\"}[7d])) * 1000",
+          "expr": "max(last_over_time(org_e2e_perf_last_run_timestamp{env=\"$env\"}[7d])) * 1000",
           "instant": true,
           "legendFormat": "last run",
           "refId": "A"
@@ -1610,7 +1610,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "max by (endpoint) (last_over_time(app_e2e_perf_error_rate{env=\"$env\"}[2d]))",
+          "expr": "max by (endpoint) (last_over_time(org_e2e_perf_error_rate{env=\"$env\"}[2d]))",
           "instant": true,
           "legendFormat": "{{endpoint}}",
           "refId": "A"
@@ -1708,7 +1708,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "max by (endpoint, vus) (last_over_time(app_e2e_perf_rps{env=\"$env\"}[2d]))",
+          "expr": "max by (endpoint, vus) (last_over_time(org_e2e_perf_rps{env=\"$env\"}[2d]))",
           "legendFormat": "{{endpoint}} \u2014 {{vus}} VUs",
           "range": true,
           "refId": "A"
@@ -1779,7 +1779,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "max by (endpoint) (last_over_time(app_e2e_perf_p95_seconds{env=\"$env\"}[2d]))",
+          "expr": "max by (endpoint) (last_over_time(org_e2e_perf_p95_seconds{env=\"$env\"}[2d]))",
           "instant": true,
           "legendFormat": "{{endpoint}}",
           "refId": "A"
@@ -1842,7 +1842,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "max (last_over_time(app_e2e_perf_vus{env=\"$env\"}[7d]))",
+          "expr": "max (last_over_time(org_e2e_perf_vus{env=\"$env\"}[7d]))",
           "instant": true,
           "legendFormat": "VUs",
           "refId": "A"
@@ -1913,7 +1913,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "max by (endpoint) (last_over_time(app_e2e_perf_p50_seconds{env=\"$env\"}[2d]))",
+          "expr": "max by (endpoint) (last_over_time(org_e2e_perf_p50_seconds{env=\"$env\"}[2d]))",
           "instant": true,
           "legendFormat": "{{endpoint}}",
           "refId": "A"
@@ -1976,7 +1976,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "max by (endpoint) (last_over_time(app_e2e_perf_rps{env=\"$env\"}[2d]))",
+          "expr": "max by (endpoint) (last_over_time(org_e2e_perf_rps{env=\"$env\"}[2d]))",
           "instant": true,
           "legendFormat": "{{endpoint}}",
           "refId": "A"
@@ -2074,7 +2074,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "max by (endpoint, vus) (last_over_time(app_e2e_perf_p95_seconds{env=\"$env\"}[2d]))",
+          "expr": "max by (endpoint, vus) (last_over_time(org_e2e_perf_p95_seconds{env=\"$env\"}[2d]))",
           "legendFormat": "{{endpoint}} \u2014 {{vus}} VUs",
           "range": true,
           "refId": "A"
@@ -2153,7 +2153,7 @@
             "uid": "victoria-metrics"
           },
           "editorMode": "code",
-          "expr": "max by (vus, endpoint) (last_over_time(app_e2e_perf_slowdown_ratio{env=\"$env\",service='stac'}[2d]))",
+          "expr": "max by (vus, endpoint) (last_over_time(org_e2e_perf_slowdown_ratio{env=\"$env\",service='stac'}[2d]))",
           "instant": true,
           "legendFormat": "{{vus}} VUs \u2014 {{endpoint}}",
           "refId": "A"
@@ -2203,7 +2203,7 @@
   "refresh": "1m",
   "schemaVersion": 41,
   "tags": [
-    "example",
+    "eodc",
     "stac",
     "e2e"
   ],
@@ -2218,14 +2218,14 @@
           "type": "prometheus",
           "uid": "victoria-metrics"
         },
-        "definition": "label_values(app_e2e_probe_success, env)",
+        "definition": "label_values(org_e2e_probe_success, env)",
         "includeAll": false,
         "label": "Environment",
         "name": "env",
         "options": [],
         "query": {
           "qryType": 1,
-          "query": "label_values(app_e2e_probe_success, env)",
+          "query": "label_values(org_e2e_probe_success, env)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 2,
@@ -2242,7 +2242,7 @@
           "type": "prometheus",
           "uid": "victoria-metrics"
         },
-        "definition": "label_values(app_e2e_probe_success{env=\"$env\"}, collection)",
+        "definition": "label_values(org_e2e_probe_success{env=\"$env\"}, collection)",
         "includeAll": true,
         "label": "Collection",
         "multi": true,
@@ -2250,7 +2250,7 @@
         "options": [],
         "query": {
           "qryType": 1,
-          "query": "label_values(app_e2e_probe_success{env=\"$env\"}, collection)",
+          "query": "label_values(org_e2e_probe_success{env=\"$env\"}, collection)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 2,
@@ -2266,6 +2266,6 @@
   "timepicker": {},
   "timezone": "browser",
   "title": "STAC Monitoring",
-  "uid": "app-stac-e2e-otel",
+  "uid": "org-stac-e2e-otel",
   "version": 1
 }

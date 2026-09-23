@@ -51,7 +51,8 @@ spec:
                     -storageDataPath=/source \
                     -snapshot.createURL=http://vm-cluster-storage-{{ $i }}.{{ $svcName }}.{{ $namespace }}.svc.cluster.local:8482/snapshot/create \
                     -customS3Endpoint={{ $s3endpoint }} \
-                    -dst=s3://{{ $s3bucket }}/vm-cluster-metrics/vm-cluster-storage-{{ $i }}/latest
+                    -dst=s3://{{ $s3bucket }}/vm-cluster-metrics/vm-cluster-storage-{{ $i }}/latest{{- if $.Values.vmBackupCluster.s3.insecureSkipVerify }} \
+                    -s3TLSInsecureSkipVerify{{- end }}
               volumeMounts:
                 - mountPath: /source
                   name: source-volume

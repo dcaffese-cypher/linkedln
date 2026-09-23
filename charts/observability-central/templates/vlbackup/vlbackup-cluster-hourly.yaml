@@ -6,6 +6,7 @@
 {{- $s3endpoint := .Values.vlBackupCluster.s3.endpoint }}
 {{- $s3bucket := .Values.vlBackupCluster.s3.bucket }}
 {{- $credentialSecret := .Values.vlBackupCluster.s3.credentialsSecret }}
+{{- $noCheckCert := .Values.vlBackupCluster.s3.noCheckCertificate | default false }}
 {{- $retentionDays := int (.Values.vlBackupCluster.s3RetentionDays | default 3) }}
 
 {{- range $i := until $replicas }}
@@ -121,6 +122,10 @@ spec:
                     secretKeyRef:
                       name: {{ $credentialSecret }}
                       key: secret
+                {{- if $noCheckCert }}
+                - name: RCLONE_NO_CHECK_CERTIFICATE
+                  value: "true"
+                {{- end }}
               volumeMounts:
                 - mountPath: /storage
                   name: storage-volume

@@ -57,3 +57,11 @@ victoria-logs-single:
 # OTel gateway: single replica for small clusters.
 otel-deploy:
   replicaCount: 1
+
+# SNMP exporter needs Secret snmp-exporter-auth — off for bare lab.
+snmpExporter:
+  enabled: false
+
+# Grafana SQLite S3 backup needs s3-credentials — off for bare lab.
+grafanaBackup:
+  enabled: false

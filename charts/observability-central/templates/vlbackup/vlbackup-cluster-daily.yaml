@@ -90,6 +90,10 @@ spec:
                     secretKeyRef:
                       name: {{ $credentialSecret }}
                       key: secret
+                {{- if .Values.vlBackupCluster.s3.noCheckCertificate }}
+                - name: RCLONE_NO_CHECK_CERTIFICATE
+                  value: "true"
+                {{- end }}
               volumeMounts:
                 - mountPath: /storage
                   name: storage-volume
